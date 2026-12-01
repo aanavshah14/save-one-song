@@ -162,7 +162,7 @@ const save=()=>store.set('sos-v2',{year:S.year,picks:S.picks,rev:S.rev,view:S.vi
 const savedCount=()=>YEARS.filter(y=>S.picks[y]>=0).length;
 
 // ---------- Apple previews (30s, ad-free), looked up at play time and remembered ----------
-const itCache=store.get('sos-it5',{});
+const itCache=store.get('sos-it6',{});
 const pending={};
 let q=Promise.resolve(),lastCall=0;
 function jsonp(url){return new Promise((res,rej)=>{const cb='sos'+Math.random().toString(36).slice(2);const s=document.createElement('script');let done=false;const fin=()=>{done=true;clearTimeout(tm);window[cb]=()=>{};s.remove()};const tm=setTimeout(()=>{if(!done){fin();rej(new Error('timeout'))}},9000);window[cb]=d=>{fin();res(d)};s.onerror=()=>{fin();rej(new Error('net'))};s.src=url+'&callback='+cb;document.head.appendChild(s)})}
@@ -171,17 +171,22 @@ const mainArtist=s=>s.a.split(/ ft\. | featuring | and | & |, | with | \/ |: |\(
 function pickBest(s,results){
   const prim=norm(mainArtist(s)),base=norm(songTitle(s).replace(/\(.*?\)/g,''));
   const C=[];
+  const AP=[prim,...String(s.a).split(/\s*(?:,|&| and | feat\.?| ft\.?| featuring | with | x |\/)\s*/i).map(norm)].filter(p=>p&&p.length>2);
   results.forEach((r,i)=>{
     if(r.kind&&r.kind!=='song')return;
     const an=norm(r.artistName),tn=norm(String(r.trackName).replace(/\(.*?\)|\[.*?\]/g,'')),cn=norm(r.collectionName||''),full=norm(r.trackName);
-    let sc=-i*0.05;const ok=prim&&(an.includes(prim)||prim.includes(an));if(ok)sc+=4;
+    let sc=-i*0.05;const ok=AP.some(p=>an.includes(p)||(an.length>3&&p.includes(an)));if(ok)sc+=4;
     if(tn===base)sc+=3.5;else if(tn.startsWith(base)||base.startsWith(tn))sc+=2.5;else if(tn.includes(base))sc+=1;
-    if(/karaoke|tribute|instrumental|inthestyleof|cover|lullab|8bit|rerecorded|originallyperformed|madefamous/.test(full+cn+an))sc-=8;
+    if(/karaoke|tribute|instrumental|inthestyleof|cover|lullab|8bit|rerecorded|originallyperformed|madefamous|kidzbop|rockabyebaby|stringquartet|pickinon|broadwaycast/.test(full+cn+an))sc-=8;
     if(/live|acoustic|demo|remix|sped|slowed/.test(full)&&!/live|acoustic|remix|mix/.test(norm(s.t)))sc-=2;
     if(!ok&&tn!==base)sc-=3;
-    C.push({r,sc});
+    // remixes, alternate mixes and edits lose out to the original recording
+    const tags=(String(r.trackName).match(/[\(\[][^\)\]]*[\)\]]/g)||[]).join(' ').toLowerCase();
+    if(/mix|version|edit\b|dub|extended|rework|bootleg|\bvip\b|sped|slowed/.test(tags)&&!/mix|version|edit/i.test(s.t))sc-=2;
+    if(/remix/i.test(r.collectionName||'')&&!/remix/i.test(s.t))sc-=2;
+    C.push({r,sc,ok});
   });
-  const good=C.filter(c=>c.sc>=3.4);if(!good.length)return null;
+  const good=C.filter(c=>c.ok&&c.sc>=3.4);if(!good.length)return null; // only the credited artist's own recording
   // audio: the best match, preferring the explicit version over the clean edit
   const aud=good.filter(c=>c.r.previewUrl).map(c=>({...c,a:c.sc+(c.r.trackExplicitness==='explicit'?0.6:c.r.trackExplicitness==='cleaned'?-1:0)})).sort((x,y)=>y.a-x.a)[0];
   if(!aud)return null;
@@ -191,25 +196,21 @@ function pickBest(s,results){
   const art=good.filter(c=>c.sc>=top-1.5).sort((x,y)=>kindOf(x.r)-kindOf(y.r)||String(x.r.releaseDate).localeCompare(String(y.r.releaseDate)))[0].r;
   return{u:aud.r.previewUrl,art:(art.artworkUrl100||'').replace('100x100bb','600x600bb'),href:aud.r.trackViewUrl||'',x:aud.r.trackExplicitness||''};
 }
+const FIX={'2005-6':1161539476}; // hand-checked Apple track ids (song key -> trackId): Green Day, Boulevard of Broken Dreams (American Idiot)
+async function itq(url){for(let a=0;a<3;a++){const w=lastCall+350-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastCall=Date.now();try{return await jsonp(url)}catch(e){await new Promise(r=>setTimeout(r,2500*(a+1)))}}throw new Error('net')}
 function look(s){
-  if(s.k in itCache)return Promise.resolve(itCache[s.k]);
-  if(pending[s.k])return pending[s.k];
-  pending[s.k]=q=q.then(async()=>{
-    if(s.k in itCache)return itCache[s.k];
-    const term=encodeURIComponent((songTitle(s).replace(/\(.*?\)/g,'')+' '+mainArtist(s)).replace(/\s+/g,' ').trim());
-    let out=null;
-    for(let attempt=0;attempt<3&&!out;attempt++){
-      const wait=lastCall+350-Date.now();if(wait>0)await new Promise(r=>setTimeout(r,wait));
-      lastCall=Date.now();
-      try{const d=await jsonp(`https://itunes.apple.com/search?term=${term}&entity=song&limit=25&country=US`);out={v:pickBest(s,d.results||[])}}
-      catch(e){await new Promise(r=>setTimeout(r,2500*(attempt+1)))}
-    }
-    delete pending[s.k];
-    if(!out)return undefined;
-    itCache[s.k]=out.v;store.set('sos-it5',itCache);
-    return out.v;
-  });
-  return pending[s.k];
+  if(s.k in itCache)return Promise.resolve(itCache[s.k]);if(pending[s.k])return pending[s.k];
+  return pending[s.k]=q=q.then(async()=>{if(s.k in itCache)return itCache[s.k];
+    let v=null;
+    try{
+      if(FIX[s.k]){const d=await itq(`https://itunes.apple.com/lookup?id=${FIX[s.k]}&country=US`);const r=(d.results||[])[0];if(r&&r.previewUrl)v={u:r.previewUrl,art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),href:r.trackViewUrl||'',x:r.trackExplicitness||''}}
+      if(!v){const term=encodeURIComponent((songTitle(s).replace(/\(.*?\)/g,'')+' '+mainArtist(s)).replace(/\s+/g,' ').trim());
+        const d=await itq(`https://itunes.apple.com/search?term=${term}&entity=song&limit=25&country=US`);v=pickBest(s,d.results||[])}
+      // the search only turned up other people's versions: look through the artist's own catalogue
+      if(!v){const a=await itq(`https://itunes.apple.com/search?term=${encodeURIComponent(mainArtist(s))}&entity=musicArtist&limit=2&country=US`);
+        for(const ar of (a.results||[]).slice(0,2)){const d=await itq(`https://itunes.apple.com/lookup?id=${ar.artistId}&entity=song&limit=200&country=US`);v=pickBest(s,(d.results||[]).filter(r=>r.wrapperType==='track'));if(v)break}}
+    }catch(e){delete pending[s.k];return undefined}
+    delete pending[s.k];itCache[s.k]=v;store.set('sos-it6',itCache);return v});
 }
 // explicit audio: Apple's public catalogue only serves clean edits of explicit songs, so fetch the explicit version from Deezer
 const dzMem={};
@@ -265,7 +266,7 @@ function prefetch(y){
 }
 
 // ---------- hook finder: the loudest, busiest stretch of the 30-second preview (usually the chorus) ----------
-const hookCache=store.get('sos-hook2',{}),hookBusy={};
+const hookCache=store.get('sos-hook3',{}),hookBusy={};
 function findHook(ab){
   const n=ab.numberOfChannels,sr=ab.sampleRate,len=ab.length,ch=[];for(let c=0;c<n;c++)ch.push(ab.getChannelData(c));
   const F=Math.floor(sr/4),frames=Math.floor(len/F),rms=[],hf=[];
@@ -281,7 +282,7 @@ function hookOf(s,m){
   if(K in hookCache)return Promise.resolve(hookCache[K]);
   if(hookBusy[K])return hookBusy[K];
   return hookBusy[K]=(async()=>{
-    try{const buf=await (await fetch(m.u)).arrayBuffer();const ab=await new OfflineAudioContext(1,44100,44100).decodeAudioData(buf);const off=findHook(ab);hookCache[K]=off;store.set('sos-hook2',hookCache);return off}
+    try{const buf=await (await fetch(m.u)).arrayBuffer();const ab=await new OfflineAudioContext(1,44100,44100).decodeAudioData(buf);const off=findHook(ab);hookCache[K]=off;store.set('sos-hook3',hookCache);return off}
     catch(e){return 0}finally{delete hookBusy[K]}
   })();
 }
