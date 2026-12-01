@@ -231,11 +231,18 @@ const artURL=a=>!a?'':/^[0-9a-f]{32}$/.test(a)?`https://cdn-images.dzcdn.net/ima
 const dzTrk={};
 async function dzFetch(id){for(let a=0;a<3;a++){try{const d=await dzjsonp('https://api.deezer.com/track/'+id+'?x=1');if(d&&d.preview)return d}catch(e){}await new Promise(r=>setTimeout(r,800*(a+1)))}return null}
 function dzTrack(id){return dzTrk[id]||(dzTrk[id]=dzFetch(id).then(d=>{if(!d)delete dzTrk[id];return d}))}
+// a version chosen on the trim page (song id -> {di: Deezer track} or {ai: Apple track}) replaces the song's usual clip
+const SRC=(()=>{try{return JSON.parse(localStorage.getItem('sos-src'))||{}}catch{return {}}})();
+const apMem={};
+function appleTrack(id){return apMem[id]||(apMem[id]=itq(`https://itunes.apple.com/lookup?id=${id}&country=US`).then(d=>{const r=(d.results||[])[0];if(!r||!r.previewUrl){delete apMem[id];return null}return{u:r.previewUrl,art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),href:r.trackViewUrl||'',x:r.trackExplicitness||''}}).catch(()=>{delete apMem[id];return null}))}
 async function audioFor(s){
+  const o=SRC[s.id];
+  if(o&&o.di){const d=await dzTrack(o.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
+  if(o&&o.ai){const m=await appleTrack(o.ai);if(m)return{...m,art:artURL(s.ar)||m.art}}
   if(s.di){const d=await dzTrack(s.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
   if(s.au){const m={u:s.au,art:artURL(s.ar),href:'',x:s.ax||''};if(m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
   const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
-const hookKey=(s,m)=>s.k+(s.di?':d'+s.di:FIX[s.k]?':a'+FIX[s.k]:m&&m.dz?':e':'');
+const hookKey=(s,m)=>{const o=SRC[s.id];if(o)return s.k+(o.di?':d'+o.di:':a'+o.ai);return s.k+(s.di?':d'+s.di:FIX[s.k]?':a'+FIX[s.k]:m&&m.dz?':e':'')};
 
 // ---------- cover art: the single/album cover from the song's Wikipedia article (Apple artwork as a fallback) ----------
 const artCache=store.get('sos-art2',{});
