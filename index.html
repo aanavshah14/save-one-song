@@ -247,7 +247,8 @@ async function play(i,secs){
   const t0=performance.now(),len=secs*1000;
   const tick=now=>{
     if(my!==tok)return;
-    const el=now-t0;
+    // time the clip by what has actually played, so a slow connection still gets the full 5 or 10 seconds
+    const el=(now-t0>len+6000)?len:au.currentTime*1000;
     const pr=document.querySelector(`.card[data-i="${i}"] .prog`);if(pr)pr.style.width=Math.min(100,el/len*100)+'%';
     if(len-el<400)au.volume=Math.max(0,(len-el)/400);
     if(el>=len||au.ended){stopAudio();return}
