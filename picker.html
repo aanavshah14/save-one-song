@@ -165,7 +165,7 @@ async function dzExplicit(s){
   const prim=norm(mainArtist(s)),base=norm(songTitle(s).replace(/\(.*?\)/g,''));let u=null;
   try{
     const d=await dzjsonp('https://api.deezer.com/search?q='+encodeURIComponent(`artist:"${mainArtist(s)}" track:"${songTitle(s).replace(/\(.*?\)/g,'').trim()}"`)+'&limit=15');
-    const c=(d.data||[]).filter(r=>r.explicit_lyrics&&r.preview&&(norm(r.artist?.name).includes(prim)||prim.includes(norm(r.artist?.name)))&&norm(String(r.title).replace(/\(.*?\)|\[.*?\]/g,'')).startsWith(base)&&!/remix|live|acoustic|sped|slowed|instrumental/i.test(r.title+' '+(r.album?.title||'')));
+    const c=(d.data||[]).filter(r=>r.explicit_lyrics&&r.preview&&(norm(r.artist?.name).includes(prim)||prim.includes(norm(r.artist?.name)))&&norm(String(r.title).replace(/\(.*?\)|\[.*?\]/g,'')).startsWith(base)&&!/remix|\bmix\b|live|acoustic|sped|slowed|instrumental|karaoke/i.test(r.title+' '+(r.album?.title||'')));
     if(c.length)u=c[0].preview;
   }catch(e){}
   return dzMem[s.k]=u;
