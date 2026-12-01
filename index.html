@@ -73,11 +73,6 @@ button:disabled{opacity:.45;cursor:default}
 .bar .link{color:var(--bg)}
 .bar .nav{display:flex;gap:6px;align-items:center}
 .bar .nav button:not(.btn-acc){background:transparent;color:var(--bg);border-color:var(--bg)}
-.deck{position:fixed;right:max(4vw,16px);bottom:92px;width:240px;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:#000;box-shadow:5px 5px 0 var(--ink);z-index:4;transition:transform .3s,opacity .3s}
-.deck.off{transform:translateY(16px);opacity:0;pointer-events:none}
-.deck iframe,.deck>div{width:100%;height:100%;display:block}
-.deck span{position:absolute;left:0;right:0;top:0;background:var(--acc);color:#fff;font-size:13px;font-weight:800;padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-@media(max-width:600px){.deck{width:170px;bottom:150px}}
 .toast{position:fixed;left:50%;bottom:90px;translate:-50% 0;background:var(--acc);color:#fff;font-weight:800;padding:10px 16px;border-radius:10px;border:2px solid var(--ink);opacity:0;pointer-events:none;transition:opacity .2s;z-index:6;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 .intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding:28px 0}
@@ -114,7 +109,7 @@ button:disabled{opacity:.45;cursor:default}
 </div>
 <div class="bar" id="bar"></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="deck off" id="deck" aria-label="Now playing"><div id="ytp"></div><span id="deckLab"></span></div>
+<audio id="au" preload="auto"></audio>
 
 <script>
 {
@@ -140,12 +135,56 @@ let sel=null,justRev=-1;
 const save=()=>store.set('sos-v1',{year:S.year,picks:S.picks,rev:S.rev,view:S.view});
 const savedCount=()=>YEARS.filter(y=>S.picks[y]>=0).length;
 
-// ---------- YouTube clips: "year-index": [videoId, startSecond] (start = YouTube's most-replayed moment) ----------
-const CLIPS={"1970-1":["NpQRsXrduc8",60],"1970-0":["4G-YQA_bsOU",231],"1970-2":["9uf6EY2BZBw",79],"1970-4":["hZJRJpbGkG4",17],"1970-3":["sySlY1XKlhM",29],"1970-5":["sXToX2rVmPM",60],"1970-6":["Bjb5vhazFio",60],"1970-7":["EFuuGJt9ZHQ",19],"1970-8":["CGj85pVzRJs",18],"1970-9":["daxiMb0rITA",23],"1971-0":["EVcpKjXYa5c",16],"1971-1":["EOl7dh7a-6g",44],"1971-2":["VkKxmnrRVHo",22],"1971-3":["S7pGsnd41XQ",35],"1971-4":["kL9wJAND1WI",27],"1971-5":["21ixwIaN7qw",38],"1971-6":["A_RfguOnMLA",62],"1971-7":["1vrEljMfXYo",30],"1971-8":["M5Z9-QCmZyw",19],"1971-9":["iUUv9S3LKII",34],"1972-0":["VqW-eO3jTVU",38],"1972-1":["gU3ubk8u7dA",16],"1972-2":["y5ecvBaqHBk",137],"1972-3":["8dnUv3DUP4E",129],"1972-4":["fq7WX5oINAQ",25],"1972-5":["dOaeIflrKBY",48],"1972-6":["fOZ-MySzAac",50],"1972-7":["JZwiIiWBx24",59],"1972-8":["lKcpodt0YCU",29],"1972-9":["U5EESSLuzqA",164]};
-const clip=s=>{const c=CLIPS[s.k];return c?{v:c[0],st:c[1]}:null};
-// Cover art: the single/album cover from the song's Wikipedia article, looked up when a year opens and remembered.
+// ---------- Apple previews (30s, ad-free), looked up at play time and remembered ----------
+const itCache=store.get('sos-it3',{});
+const pending={};
+let q=Promise.resolve(),lastCall=0;
+function jsonp(url){return new Promise((res,rej)=>{const cb='sos'+Math.random().toString(36).slice(2);const s=document.createElement('script');let done=false;const fin=()=>{done=true;clearTimeout(tm);window[cb]=()=>{};s.remove()};const tm=setTimeout(()=>{if(!done){fin();rej(new Error('timeout'))}},9000);window[cb]=d=>{fin();res(d)};s.onerror=()=>{fin();rej(new Error('net'))};s.src=url+'&callback='+cb;document.head.appendChild(s)})}
+const songTitle=s=>s.t.split(/\s*\/\s*/)[0];
+const mainArtist=s=>s.a.split(/ ft\. | featuring | and | & |, | with | \/ |: |\(/i)[0].trim();
+function pickBest(s,results){
+  const prim=norm(mainArtist(s));
+  const base=norm(songTitle(s).replace(/\(.*?\)/g,''));
+  let best=null,bs=-99;
+  results.forEach((r,i)=>{
+    if(!r.previewUrl)return;
+    const an=norm(r.artistName),tn=norm(String(r.trackName).replace(/\(.*?\)|\[.*?\]/g,'')),cn=norm(r.collectionName||'');
+    let sc=-i*0.1;
+    const artistOk=prim&&(an.includes(prim)||prim.includes(an));
+    if(artistOk)sc+=4;
+    if(tn===base)sc+=3.5;else if(tn.startsWith(base)||base.startsWith(tn))sc+=2.5;else if(tn.includes(base))sc+=1;
+    if(/karaoke|tribute|instrumental|inthestyleof|cover|lullab|8bit|rerecorded|originallyperformed|made famous/.test(tn+cn+an))sc-=8;
+    if(/live|acoustic|demo|remix/.test(norm(r.trackName))&&!/live|acoustic|remix|mix/.test(norm(s.t)))sc-=2;
+    if(!artistOk&&tn!==base)sc-=3;
+    if(sc>bs){bs=sc;best=r}
+  });
+  if(!best||bs<3.4)return null;
+  return{u:best.previewUrl,art:(best.artworkUrl100||'').replace('100x100bb','600x600bb'),href:best.trackViewUrl||''};
+}
+function look(s){
+  if(s.k in itCache)return Promise.resolve(itCache[s.k]);
+  if(pending[s.k])return pending[s.k];
+  pending[s.k]=q=q.then(async()=>{
+    if(s.k in itCache)return itCache[s.k];
+    const term=encodeURIComponent((songTitle(s).replace(/\(.*?\)/g,'')+' '+mainArtist(s)).replace(/\s+/g,' ').trim());
+    let out=null;
+    for(let attempt=0;attempt<3&&!out;attempt++){
+      const wait=lastCall+350-Date.now();if(wait>0)await new Promise(r=>setTimeout(r,wait));
+      lastCall=Date.now();
+      try{const d=await jsonp(`https://itunes.apple.com/search?term=${term}&entity=song&limit=15&country=US`);out={v:pickBest(s,d.results||[])}}
+      catch(e){await new Promise(r=>setTimeout(r,2500*(attempt+1)))}
+    }
+    delete pending[s.k];
+    if(!out)return undefined;
+    itCache[s.k]=out.v;store.set('sos-it3',itCache);
+    return out.v;
+  });
+  return pending[s.k];
+}
+
+// ---------- cover art: the single/album cover from the song's Wikipedia article (Apple artwork as a fallback) ----------
 const artCache=store.get('sos-art',{});
-const cover=s=>artCache[s.k]||(CLIPS[s.k]?`https://i.ytimg.com/vi/${CLIPS[s.k][0]}/hqdefault.jpg`:'');
+const cover=s=>artCache[s.k]||(itCache[s.k]&&itCache[s.k].art)||'';
 const yearLinks={},artBusy={};
 async function loadArt(y){
   if(!DATA[y]||DATA[y].every(s=>s.k in artCache)||artBusy[y])return;
@@ -170,50 +209,44 @@ async function loadArt(y){
   }catch(e){}
   artBusy[y]=false;
 }
-function prefetchArt(y){loadArt(y).then(()=>{const i=YEARS.indexOf(y);if(i>=0&&YEARS[i+1])loadArt(YEARS[i+1])})}
-const ytSearch=s=>'https://www.youtube.com/results?search_query='+encodeURIComponent(s.t+' '+s.a);
-function prefetch(y){prefetchArt(y)}
+const ytSearch=s=>'https://www.youtube.com/results?search_query='+encodeURIComponent(songTitle(s)+' '+mainArtist(s));
+function prefetch(y){
+  loadArt(y);
+  DATA[y].forEach(s=>{if(!(s.k in itCache))look(s).then(()=>{if(S.view==='year'&&S.year===y)renderCard(s.i)})});
+}
 
-// ---------- player ----------
-let yp=null,ypReady=false,P=null,raf=0,tok=0,hideT;
-window.onYouTubeIframeAPIReady=()=>{
-  yp=new YT.Player('ytp',{width:'100%',height:'100%',host:'https://www.youtube-nocookie.com',
-    playerVars:{playsinline:1,controls:0,disablekb:1,rel:0,fs:0,iv_load_policy:3,origin:location.origin},
-    events:{onReady:()=>{ypReady=true},onError:e=>{if(P){const t=DATA[P.y][P.i].t;stopAudio();toast(`“${t}” can't play here. Try the YouTube link on its card.`)}}}});
-};
-const ytTag=document.createElement('script');ytTag.src='https://www.youtube.com/iframe_api';ytTag.onerror=()=>toast('Could not load YouTube. Check your connection.');document.head.appendChild(ytTag);
-const deck=$('#deck');
+// ---------- audio ----------
+const au=$('#au');
+let P=null,raf=0,tok=0;
 function stopAudio(){
   tok++;cancelAnimationFrame(raf);
   if(P){const c=document.querySelector(`.card[data-i="${P.i}"]`);if(c){c.classList.remove('play');const pr=c.querySelector('.prog');if(pr)pr.style.width='0';const b=c.querySelector('.pl');if(b)b.innerHTML=PLAY+' '+P.secs+'s'}}
-  P=null;
-  if(ypReady){try{yp.pauseVideo();yp.setVolume(100)}catch{}}
-  clearTimeout(hideT);hideT=setTimeout(()=>{if(!P)deck.classList.add('off')},700);
+  P=null;try{au.pause()}catch{}au.volume=1;
 }
-function play(i,secs){
+async function play(i,secs){
   const y=S.year,s=DATA[y][i];
   if(P&&P.i===i){stopAudio();return}
   stopAudio();
-  const c=clip(s);
-  if(!c){toast('No clip for this one yet. Use its YouTube link.');return}
-  if(!ypReady){toast('The player is still loading. Try again in a second.');return}
   const my=++tok;
-  P={i,secs,y,acc:0,last:0,started:false};
-  try{yp.unMute();yp.setVolume(100);yp.loadVideoById({videoId:c.v,startSeconds:c.st})}catch{}
-  clearTimeout(hideT);deck.classList.remove('off');$('#deckLab').textContent=`${s.t} · ${s.a}`;
+  P={i,secs,y};
   const card=document.querySelector(`.card[data-i="${i}"]`);
   if(card){card.classList.add('play');const b=card.querySelector('.pl');if(b)b.innerHTML=STOP+' Stop'}
-  setTimeout(()=>{if(my===tok&&P&&!P.started)toast('Still loading… on a phone, tap the video once to turn sound on.')},3500);
-  const len=secs*1000;
+  const m=await look(s);
+  if(my!==tok||S.year!==y)return;
+  if(m===undefined){stopAudio();toast('Could not reach Apple Music. Check your connection and try again.');return}
+  if(!m){stopAudio();toast('No preview for this one. Try its YouTube link.');return}
+  if(au.src!==m.u)au.src=m.u;
+  try{au.currentTime=0}catch{}
+  au.volume=1;
+  try{await au.play()}catch(e){if(my===tok){stopAudio();toast('Tap play again to start the clip.')}return}
+  if(my!==tok)return;
+  const t0=performance.now(),len=secs*1000;
   const tick=now=>{
     if(my!==tok)return;
-    let st=-1;try{st=yp.getPlayerState()}catch{}
-    if(st===1){if(!P.started){P.started=true;P.last=now}P.acc+=now-P.last}
-    P.last=now;
-    const f=Math.min(1,P.acc/len);
-    const pr=document.querySelector(`.card[data-i="${i}"] .prog`);if(pr)pr.style.width=(f*100)+'%';
-    if(len-P.acc<500){try{yp.setVolume(Math.max(0,Math.round(100*(len-P.acc)/500)))}catch{}}
-    if(P.acc>=len||st===0){stopAudio();return}
+    const el=now-t0;
+    const pr=document.querySelector(`.card[data-i="${i}"] .prog`);if(pr)pr.style.width=Math.min(100,el/len*100)+'%';
+    if(len-el<400)au.volume=Math.max(0,(len-el)/400);
+    if(el>=len||au.ended){stopAudio();return}
     raf=requestAnimationFrame(tick);
   };
   raf=requestAnimationFrame(tick);
@@ -227,7 +260,6 @@ function renderStrip(){
 }
 function cardHTML(i){
   const y=S.year,s=DATA[y][i],r=S.rev[y]||0,shown=i<r,final=r>=10;
-  const m=clip(s);
   const isSel=sel===i||(sel===null&&S.picks[y]===i);
   const isNext=!shown&&i===r;
   let cv;
@@ -238,7 +270,7 @@ function cardHTML(i){
   const acts=shown?`<div class="acts"><button class="pl" data-i="${i}" aria-label="Play ${secs} seconds of ${esc(s.t)}">${PLAY} ${secs}s</button>${final?`<button class="pick" data-i="${i}">${isSel?'Saved':'Save'}</button>`:''}</div>`:'';
   return`<article class="card${shown?'':' hid'}${isSel&&final?' sel':''}${isNext?' next':''}${justRev===i?' flip':''}" data-i="${i}" ${isNext?'tabindex="0" role="button" aria-label="Reveal song '+(i+1)+'"':''}>
     <div class="sleeve"><div class="disc"></div><div class="cover">${cv}</div><div class="prog"></div></div>
-    <div class="meta"><h3>${shown?esc(s.t):'Song '+(i+1)}</h3><p>${shown?esc(s.a):(isNext?'Tap to reveal':'Still in the crate')}</p>${shown?`<a class="ytl" href="${m?'https://www.youtube.com/watch?v='+esc(m.v)+'&t='+m.st+'s':esc(ytSearch(s))}" target="_blank" rel="noopener">Full song on YouTube</a>`:''}</div>
+    <div class="meta"><h3>${shown?esc(s.t):'Song '+(i+1)}</h3><p>${shown?esc(s.a):(isNext?'Tap to reveal':'Still in the crate')}</p>${shown?`<a class="ytl" href="${esc(ytSearch(s))}" target="_blank" rel="noopener">Full song on YouTube</a>`:''}</div>
     ${acts}</article>`;
 }
 function renderCard(i){
@@ -249,9 +281,9 @@ function renderCard(i){
 }
 function renderYear(){
   const y=S.year,r=S.rev[y]||0,final=r>=10;
-  $('#app').innerHTML=`<section class="yearhead"><div class="yr">${y}</div><div class="phase">${final?`<b>Final round: 10-second listens</b><p>All ten are out of the crate. Play the longer clips, then save the one you can't live without.</p>`:`<b>First listen: ${r} of 10 revealed</b><p>Reveal the songs one at a time. Each plays a 5-second taste of its most-replayed moment. When all ten are out, the 10-second clips unlock.</p>`}</div></section>
+  $('#app').innerHTML=`<section class="yearhead"><div class="yr">${y}</div><div class="phase">${final?`<b>Final round: 10-second listens</b><p>All ten are out of the crate. Play the longer clips, then save the one you can't live without.</p>`:`<b>First listen: ${r} of 10 revealed</b><p>Reveal the songs one at a time. Each plays a 5-second taste. When all ten are out, the 10-second clips unlock.</p>`}</div></section>
   <div class="grid">${DATA[y].map((_,i)=>cardHTML(i)).join('')}</div>
-  <p class="note">Each clip starts at the moment YouTube viewers replay most.</p>`;
+  <p class="note">Clips are Apple Music's 30-second previews. Covers come from each song's Wikipedia page.</p>`;
   justRev=-1;
   renderBar();
 }
@@ -272,9 +304,9 @@ function renderIntro(){
   const started=savedCount()>0||Object.keys(S.rev).length>0;
   $('#app').innerHTML=`<section class="intro">
   <div><h2 class="big">57 years. 570 songs. You can save one from each.</h2>
-  <ol><li>Every year from 1970 to 2026 has a crate of ten huge songs.</li><li>Reveal them one at a time. Each one plays 5 seconds, starting at the moment YouTube viewers replay most.</li><li>Once all ten are out, 10-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end you get your own 57-song mixtape, ready to copy and share.</li></ol>
+  <ol><li>Every year from 1970 to 2026 has a crate of ten songs from Billboard's year-end Hot 100.</li><li>Reveal them one at a time. Each one plays a 5-second taste.</li><li>Once all ten are out, 10-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end you get your own 57-song mixtape, ready to copy and share.</li></ol>
   <div class="row"><button id="go" class="btn-acc">${started?`Continue from ${S.year}`:'Start in 1970'}</button>${started?'<button id="reset" class="link">Start over</button>':''}</div>
-  <p class="note">Sound on. The video plays in the corner. Keys: Space reveals the next song, 1–0 play songs, S saves.</p></div>
+  <p class="note">Sound on. Keys: Space reveals the next song, 1–0 play songs, S saves.</p></div>
   <div class="hero" aria-hidden="true"><svg viewBox="0 0 460 400">
     <defs><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset=".15" stop-color="#ff3d6e"/><stop offset=".16" stop-color="#111"/><stop offset=".18" stop-color="#222"/><stop offset="1" stop-color="#111"/></radialGradient></defs>
     <g class="spin" style="transform-origin:300px 190px"><circle cx="300" cy="190" r="150" fill="url(#g)"/>${[60,80,100,120,140].map(r=>`<circle cx="300" cy="190" r="${r}" fill="none" stroke="#fff" stroke-opacity=".07"/>`).join('')}<circle cx="300" cy="190" r="5" fill="#111"/></g>
@@ -290,7 +322,7 @@ function renderEnd(){
   const done=YEARS.filter(y=>S.picks[y]>=0);
   const decs=[...new Set(YEARS.map(y=>Math.floor(y/10)*10))];
   $('#app').innerHTML=`<div class="endhead"><h2>Your ${done.length}-song mixtape</h2><div class="row"><button id="again" class="link">Start over</button></div></div>
-  <div class="mosaic">${done.map(y=>{const s=DATA[y][S.picks[y]],m=clip(s);return`<button class="tile" data-y="${y}" aria-label="${y}: ${esc(s.t)}">${cover(s)?`<img src="${esc(cover(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<b>${y}</b><i>${esc(s.t)}</i></button>`}).join('')||'<p>No saves yet.</p>'}</div>
+  <div class="mosaic">${done.map(y=>{const s=DATA[y][S.picks[y]];return`<button class="tile" data-y="${y}" aria-label="${y}: ${esc(s.t)}">${cover(s)?`<img src="${esc(cover(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<b>${y}</b><i>${esc(s.t)}</i></button>`}).join('')||'<p>No saves yet.</p>'}</div>
   <div class="tracks">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<h3>${d}s</h3>`+ys.map(y=>{const p=S.picks[y];return`<div><span>${y}</span><p style="margin:0">${p>=0?`${esc(DATA[y][p].t)} <span class="note" style="font-weight:400">${esc(DATA[y][p].a)}</span>`:'<span class="note">skipped</span>'}</p></div>`}).join('')}).join('')}</div>`;
   renderBar();
 }
