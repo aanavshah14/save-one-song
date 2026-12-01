@@ -271,14 +271,15 @@ function prepareYear(y){(async()=>{for(const s of DATA[y]){const m=await audioFo
 
 // ---------- audio: two players so songs crossfade instead of cutting ----------
 const els=[$('#au'),$('#au2')];
-let actx=null;
-function ensureCtx(){
-  if(actx){if(actx.state==='suspended')actx.resume().catch(()=>{});return}
-  try{actx=new (window.AudioContext||window.webkitAudioContext)();els.forEach(el=>{const g=actx.createGain();actx.createMediaElementSource(el).connect(g).connect(actx.destination);g.gain.value=el.volume;el.volume=1;el._g=g})}catch(e){actx=null}
-}
+let actx=null; // plain <audio> playback: Web Audio routing is muted by iPhone silent mode and can stay suspended
+const CANVOL=(()=>{try{const a=new Audio();a.volume=0.5;return a.volume===0.5}catch{return true}})();
+const SILENT='data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';let unlocked=false;
+// called on a tap: lets both players start later on their own (mobile browsers only allow audio that a tap has unlocked)
+function ensureCtx(){if(unlocked)return;unlocked=true;els.forEach(el=>{if(el.src)return;el.src=SILENT;const p=el.play();if(p)p.then(()=>{if(el.src===SILENT)el.pause()}).catch(()=>{})})}
 function setVol(el,v){el._ft=(el._ft||0)+1;if(el._g&&actx){el.volume=1;const g=el._g.gain;g.cancelScheduledValues(actx.currentTime);g.setValueAtTime(v,actx.currentTime)}else el.volume=v}
 function fade(el,to,ms,then){
   el._ft=(el._ft||0)+1;const tk=el._ft;
+  if(!CANVOL){setTimeout(()=>{if(el._ft===tk&&then)then()},to>0?0:Math.min(ms,60));return} // iPhones ignore volume: cut instead of fading
   if(el._g&&actx){el.volume=1;const g=el._g.gain,t=actx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(to,t+ms/1000)}
   else{const from=el.volume,t0=performance.now();const step=now=>{if(el._ft!==tk)return;const f=Math.min(1,(now-t0)/ms);el.volume=Math.max(0,Math.min(1,from+(to-from)*f));if(f<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   setTimeout(()=>{if(el._ft===tk&&then)then()},ms+30);
