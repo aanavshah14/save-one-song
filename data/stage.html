@@ -61,7 +61,10 @@ button:disabled{opacity:.45;cursor:default}
 .card.paused .disc{animation-play-state:paused}
 .card.play{cursor:pointer}
 @keyframes spin{from{rotate:0deg}to{rotate:360deg}}
-.card.flip .disc{animation:drop .6s cubic-bezier(.3,1.4,.5,1)}
+.card.hid{visibility:hidden}
+.card.flip{animation:cardIn .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.card.play{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 26px rgba(255,90,60,.25),0 12px 28px rgba(0,0,0,.55)}
 @keyframes drop{from{transform:scale(.6) rotate(-140deg);opacity:0}to{transform:none;opacity:1}}
 .prog{position:absolute;left:0;bottom:-4px;height:4px;width:0;background:var(--acc);border-radius:2px}
 .meta h3{font-size:16px;line-height:1.2;font-family:Archivo,system-ui,sans-serif;font-weight:800;overflow-wrap:anywhere}
@@ -99,6 +102,19 @@ button:disabled{opacity:.45;cursor:default}
 .tracks div{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;padding:3px 0;break-inside:avoid;border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
 .tracks span{font-weight:800}
 .note{font-size:14px;color:var(--mute)}
+#im{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,rgba(24,24,24,.96),rgba(4,4,4,.98));transition:opacity .5s;cursor:pointer;overflow:hidden}
+#im.out{opacity:0;pointer-events:none}
+.imbox{position:relative;display:grid;place-items:center;text-align:center}
+.imbox::before{content:"";position:absolute;left:50%;top:50%;width:min(86vw,600px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:-1;background:radial-gradient(circle,#1d1d1d 0 15%,#0b0b0b 15.5% 16.5%,transparent 17%),repeating-radial-gradient(circle,#151515 0 2px,#0b0b0b 2px 4px);box-shadow:0 0 0 1px #222;animation:spin 5s linear infinite}
+.imlab{font-family:"Archivo Black",sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--mute);margin:0 0 6px;min-height:1.5em;font-size:clamp(14px,2vw,20px)}
+.imnum{font-family:"Archivo Black",sans-serif;font-size:clamp(120px,24vw,260px);line-height:1;color:var(--ink)}
+.imnum.yr{color:var(--acc)}
+.imnum.pop{animation:pop 1s ease-out both}
+.imnum.yr.pop{animation:yrIn .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pop{0%{opacity:0;transform:scale(1.4)}18%{opacity:1;transform:scale(1)}82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.94)}}
+@keyframes yrIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+#im.out .imnum{transition:transform .5s ease-in;transform:translateY(-32vh) scale(.42)}
+.imskip{position:absolute;bottom:28px;left:50%;translate:-50% 0;color:var(--mute);font-size:14px;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -287,7 +303,8 @@ function fade(el,to,ms,then){
   setTimeout(()=>{if(el._ft===tk&&then)then()},ms+30);
 }
 let P=null,raf=0,tok=0,AUTO=null;
-const XF=400; // crossfade length between songs (ms)
+const XF=150; // fade-in of the next song (ms); the previous one has already faded out
+const SONG=5,OUT=350; // reveal clip length (s) and its fade-out (ms)
 function cardOf(i){return document.querySelector(`.card[data-i="${i}"]`)}
 function clearCard(i,secs){const c=cardOf(i);if(c){c.classList.remove('play','paused');const pr=c.querySelector('.prog');if(pr)pr.style.width='0';const b=c.querySelector('.pl');if(b)b.innerHTML=PLAY+' '+secs+'s'}}
 function stopAudio(){
@@ -337,6 +354,7 @@ async function play(i,secs,onEnd,xf){
   if(my!==tok)return;
   if(fadeMs)fade(el,1,fadeMs);
   if(P.paused)el.pause();
+  {const other=els.find(e=>e!==el);if(AUTO&&other&&other.paused)preloadNext(other)} // next song ready to start on cue
   const len=secs*1000,moreToCome=()=>AUTO&&(S.rev[y]||0)<10;
   let lastCT=-1,stallT=performance.now(),outFade=false;
   const tick=now=>{
@@ -346,8 +364,7 @@ async function play(i,secs,onEnd,xf){
     // time the clip by what has actually played; give up on a clip that stalls for 6 s
     const el2=now-stallT>6000?len:Math.max(0,(ct-start)*1000);
     const pr=cardOf(i)?.querySelector('.prog');if(pr)pr.style.width=Math.min(100,el2/len*100)+'%';
-    if(P.onEnd&&!P.handed&&moreToCome()&&len-el2<=XF){P.handed=true;P.onEnd();return}
-    if(!outFade&&len-el2<=600&&!moreToCome()){outFade=true;fade(el,0,600)}
+    if(!outFade&&len-el2<=OUT){outFade=true;fade(el,0,OUT)}
     if(el2>=len||el.ended){const cb=P.onEnd;stopAudio();if(cb)cb();else renderBar();return}
     raf=requestAnimationFrame(tick);
   };
@@ -374,7 +391,7 @@ function cardHTML(i){
   if(!shown)cv=`<div class="back"><span>${i+1}</span></div>`;
   else if(cover(s))cv=`<img src="${esc(cover(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
   else cv=`<div class="ph">No cover</div>`;
-  const secs=final?15:8;
+  const secs=final?15:SONG;
   const acts=shown&&final?`<div class="acts"><button class="pl" data-i="${i}" aria-label="Play ${secs} seconds of ${esc(s.t)}">${PLAY} ${secs}s</button>${final?`<button class="pick" data-i="${i}">${isSel?'Saved':'Save'}</button>`:''}</div>`:'';
   return`<article class="card${shown?'':' hid'}${isSel&&final?' sel':''}${isNext?' next':''}${justRev===i?' flip':''}" data-i="${i}" ${isNext?'tabindex="0" role="button" aria-label="Reveal song '+(i+1)+'"':''}>
     <div class="sleeve"><div class="disc"><div class="cover">${cv}</div></div><div class="prog"></div></div>
@@ -389,7 +406,7 @@ function renderCard(i){
 }
 function renderYear(){
   const y=S.year,r=S.rev[y]||0,final=r>=10;
-  $('#app').innerHTML=`<section class="yearhead"><div class="yr">${y}</div><div class="phase">${final?`<b>Final round: 15-second listens</b><p>All ten are out of the crate. Play the longer clips (Space pauses), then save the one you can't live without.</p>`:`<b>First listen: ${r} of 10 revealed</b><p>Songs reveal themselves one at a time, each playing 8 seconds from its chorus. Click a song or press → to skip ahead, Space to pause. When all ten are out, the 15-second clips unlock.</p>`}</div></section>
+  $('#app').innerHTML=`<section class="yearhead"><div class="yr">${y}</div><div class="phase">${final?`<b>Final round: 15-second listens</b><p>All ten are out of the crate. Play the longer clips (Space pauses), then save the one you can't live without.</p>`:`<b>First listen: ${r} of 10 revealed</b><p>Songs reveal themselves one at a time, each playing 5 seconds from its chorus. Click a song or press → to skip ahead, Space to pause. When all ten are out, the 15-second clips unlock.</p>`}</div></section>
   <div class="grid">${DATA[y].map((_,i)=>cardHTML(i)).join('')}</div>
   <p class="note">Clips are Apple Music's 30-second previews. Explicit versions where there's a choice. Covers are the original album art (the single's if the song wasn't on an album).</p>`;
   justRev=-1;
@@ -415,7 +432,7 @@ function renderIntro(){
   const started=savedCount()>0||Object.keys(S.rev).length>0;
   $('#app').innerHTML=`<section class="intro">
   <div><h2 class="big">57 years. 570 songs. You can save one from each.</h2>
-  <ol><li>Every year from 1970 to 2026 has a crate of ten songs first released that year, picked from its biggest hits and most-streamed songs.</li><li>They reveal themselves one at a time, each playing 8 seconds from its chorus. Click to skip ahead, Space to pause.</li><li>Once all ten are out, 15-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end you get your own 57-song mixtape, ready to copy and share.</li></ol>
+  <ol><li>Every year from 1970 to 2026 has a crate of ten songs first released that year, picked from its biggest hits and most-streamed songs.</li><li>They reveal themselves one at a time, each playing 5 seconds from its chorus. Click to skip ahead, Space to pause.</li><li>Once all ten are out, 15-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end you get your own 57-song mixtape, ready to copy and share.</li></ol>
   <div class="row"><button id="go" class="btn-acc">${started?`Continue from ${S.year}`:'Start in 1970'}</button>${started?'<button id="reset" class="link">Start over</button>':''}</div>
   <p class="note">Sound on. Keys: Space plays or pauses, → skips to the next song, 1–0 replay songs in the final round, Enter saves.</p></div>
   <div class="hero" aria-hidden="true"><svg viewBox="0 0 460 400">
@@ -440,17 +457,33 @@ function renderEnd(){
 function render(){stopAudio();renderStrip();if(S.view==='intro')renderIntro();else if(S.view==='end')renderEnd();else{renderYear();prefetch(S.year)}window.scrollTo({top:0})}
 
 // ---------- actions ----------
-function goYear(y){AUTO=null;S.view='year';S.year=y;sel=null;save();render()}
+function goYear(y){if(IM)IM.finish(true);AUTO=null;S.view='year';S.year=y;sel=null;save();render()}
 function reveal(xf){
   const y=S.year,r=S.rev[y]||0;if(r>=10)return;
   S.rev[y]=r+1;justRev=r;save();
   if(!xf)stopAudio();
   const keepEl=P&&P.el;renderStrip();renderYear();
   if(P)cardOf(P.i)?.classList.add('play');
-  if(AUTO){AUTO.paused=false;play(r,8,()=>autoNext(y),xf)}else play(r,8,null,xf);
+  if(AUTO){AUTO.paused=false;play(r,SONG,()=>autoNext(y),xf)}else play(r,SONG,null,xf);
   renderBar();
 }
 function startCrate(){ensureCtx();AUTO={y:S.year,paused:false};reveal()}
+// between years: "Up next" 3-2-1, the year, then the crate starts playing (click or Space skips)
+let IM=null;
+function intermission(y){
+  if(IM)IM.finish(true);ensureCtx();stopAudio();AUTO=null;
+  const ov=document.createElement('div');ov.id='im';ov.setAttribute('role','status');
+  ov.innerHTML='<div class="imbox"><p class="imlab">Up next</p><div class="imnum"></div></div><span class="imskip">Click or press Space to skip</span>';
+  document.body.appendChild(ov);
+  const num=ov.querySelector('.imnum'),lab=ov.querySelector('.imlab'),steps=['3','2','1',String(y)];let k=0,t=0,done=false;
+  const finish=quiet=>{if(done)return;done=true;clearTimeout(t);IM=null;ov.classList.add('out');setTimeout(()=>ov.remove(),520);
+    if(!quiet)setTimeout(()=>{if(S.view==='year'&&S.year===y&&!AUTO&&(S.rev[y]||0)===0)startCrate()},380)};
+  const step=()=>{if(done)return;if(k>=steps.length)return finish();const v=steps[k++],last=k===steps.length;
+    num.textContent=v;num.className='imnum'+(last?' yr':'');void num.offsetWidth;num.classList.add('pop');lab.textContent=last?'':'Up next';
+    t=setTimeout(step,last?1100:1000)};
+  IM={finish};ov.addEventListener('click',()=>finish());step();
+}
+function enterYear(y){goYear(y);if(S.view==='year'&&!(S.rev[y]>0))intermission(y)}
 function autoNext(y){
   if(!AUTO||AUTO.y!==y||S.year!==y||S.view!=='year')return;
   if(AUTO.paused){renderBar();return}
@@ -461,10 +494,10 @@ function skipSong(){
   ensureCtx();
   const y=S.year;if((S.rev[y]||0)>=10)return;
   if(!AUTO)AUTO={y,paused:false};
-  AUTO.paused=false;reveal(P?600:0);
+  AUTO.paused=false;reveal(P?200:0);
 }
 function nextOpen(from){const i=YEARS.indexOf(from);for(const y of [...YEARS.slice(i+1),...YEARS.slice(0,i)])if(S.picks[y]===undefined)return y;return null}
-function advance(){const n=nextOpen(S.year);if(n===null){S.view='end';save();render()}else goYear(n)}
+function advance(){const n=nextOpen(S.year);if(n===null){S.view='end';save();render()}else enterYear(n)}
 function confirmPick(){const y=S.year,cur=sel!==null?sel:S.picks[y];if(cur==null||cur<0)return;S.picks[y]=cur;save();advance()}
 function choose(i){sel=i;const y=S.year;DATA[y].forEach((_,k)=>renderCard(k));renderBar()}
 function listText(){return 'My Save One Song mixtape (1970–2026)\n'+YEARS.map(y=>{const p=S.picks[y];return p>=0?`${y} — ${DATA[y][p].t} — ${DATA[y][p].a}`:`${y} — (skipped)`}).join('\n')}
@@ -482,7 +515,7 @@ document.addEventListener('click',e=>{
   if(t.classList.contains('pl')){if((S.rev[S.year]||0)<10)return;ensureCtx();return play(+t.dataset.i,15)}
   if(t.classList.contains('pick'))return choose(+t.dataset.i);
   switch(t.id){
-    case'go':return goYear(S.picks[S.year]===undefined?S.year:(nextOpen(S.year)??S.year));
+    case'go':return enterYear(S.picks[S.year]===undefined?S.year:(nextOpen(S.year)??S.year));
     case'reset':case'again':S.picks={};S.rev={};S.year=1970;sel=null;S.view='intro';save();return render();
     case'startc':return startCrate();
     case'pause':return togglePause();
@@ -494,6 +527,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
+  if(IM&&(e.key===' '||e.key==='Enter'||e.key==='ArrowRight')){e.preventDefault();IM.finish();return}
   if(S.view!=='year'||e.metaKey||e.ctrlKey||e.altKey)return;
   const onBtn=e.target.closest&&e.target.closest('button,[role=button]');
   const r=S.rev[S.year]||0;
