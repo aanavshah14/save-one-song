@@ -228,7 +228,8 @@ async function dzExplicit(s){
 // each song's preview comes from its hand-checked Deezer track (fresh link per session); Apple search is the fallback
 const artURL=a=>!a?'':/^[0-9a-f]{32}$/.test(a)?`https://cdn-images.dzcdn.net/images/cover/${a}/600x600-000000-80-0-0.jpg`:a;
 const dzTrk={};
-function dzTrack(id){return dzTrk[id]||(dzTrk[id]=dzjsonp('https://api.deezer.com/track/'+id+'?x=1').then(d=>d&&d.preview?d:null).catch(()=>{delete dzTrk[id];return undefined}))}
+async function dzFetch(id){for(let a=0;a<3;a++){try{const d=await dzjsonp('https://api.deezer.com/track/'+id+'?x=1');if(d&&d.preview)return d}catch(e){}await new Promise(r=>setTimeout(r,800*(a+1)))}return null}
+function dzTrack(id){return dzTrk[id]||(dzTrk[id]=dzFetch(id).then(d=>{if(!d)delete dzTrk[id];return d}))}
 async function audioFor(s){
   if(s.di){const d=await dzTrack(s.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
   if(s.au){const m={u:s.au,art:artURL(s.ar),href:'',x:s.ax||''};if(m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
