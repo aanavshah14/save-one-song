@@ -47,18 +47,18 @@ button:disabled{opacity:.45;cursor:default}
 .card.next{cursor:pointer}
 .card.next:hover{transform:translateY(-3px)}
 .sleeve{position:relative;aspect-ratio:1/1;width:100%}
-.disc{position:absolute;top:4%;left:8%;width:88%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--acc) 0 15%,#111 15.5% 17%,#1b1b1b 17.5% 100%);box-shadow:inset 0 0 0 2px #000;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
-.disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 3px,rgba(255,255,255,.06) 3px 4px);mask:radial-gradient(circle,transparent 18%,#000 19%)}
-.cover{position:absolute;inset:0 12% 12% 0;border-radius:6px;overflow:hidden;border:2px solid var(--ink);background:var(--soft)}
+.disc{position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle,#2a2a2a 0 60%,#0d0d0d 61% 100%);box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #000;overflow:hidden}
+.cover{position:absolute;inset:8%;border-radius:50%;overflow:hidden;background:#222}
 .cover img{width:100%;height:100%;object-fit:cover;display:block}
-.back{position:absolute;inset:0;display:grid;place-items:center;background:repeating-linear-gradient(-45deg,var(--acc) 0 10px,#ff6b8f 10px 20px);color:#fff}
-.back span{font-family:"Archivo Black";font-size:clamp(34px,5vw,56px);text-shadow:3px 3px 0 var(--ink)}
-.ph{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:var(--mute);font-size:14px;text-align:center;padding:8px}
-.num{position:absolute;right:0;bottom:0;font-weight:800;font-size:13px;background:var(--ink);color:var(--card);border-radius:99px;padding:1px 8px}
-.card.play .disc{transform:translateX(16%);animation:spin 1.6s linear infinite}
+.disc::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:repeating-radial-gradient(circle,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.16) 2px 3px),conic-gradient(from 35deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.22) 25deg,rgba(255,255,255,0) 60deg,rgba(255,255,255,0) 180deg,rgba(255,255,255,.16) 205deg,rgba(255,255,255,0) 240deg);mask:radial-gradient(circle,transparent 0 9%,#000 9.5%);z-index:2}
+.disc::after{content:"";position:absolute;left:50%;top:50%;width:9%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:var(--card);box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 0 6px rgba(255,255,255,.12);z-index:3}
+.back{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle,var(--acc) 0 33%,#111 33.5% 35%,#1c1c1c 35.5% 100%);color:#fff}
+.back span{font-family:"Archivo Black";font-size:clamp(22px,3vw,34px);text-shadow:2px 2px 0 var(--ink);translate:0 -62%}
+.ph{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:#bbb;font-size:13px;text-align:center;padding:22%;background:radial-gradient(circle,#555 0 33%,#1c1c1c 34%)}
+.card.play .disc{animation:spin 1.8s linear infinite}
 @keyframes spin{from{rotate:0deg}to{rotate:360deg}}
-.card.flip .cover{animation:flip .5s ease-out}
-@keyframes flip{from{transform:perspective(600px) rotateY(90deg)}to{transform:none}}
+.card.flip .disc{animation:drop .6s cubic-bezier(.3,1.4,.5,1)}
+@keyframes drop{from{transform:scale(.6) rotate(-140deg);opacity:0}to{transform:none;opacity:1}}
 .prog{position:absolute;left:0;bottom:-4px;height:4px;width:0;background:var(--acc);border-radius:2px}
 .meta h3{font-size:16px;line-height:1.2;font-family:Archivo,system-ui,sans-serif;font-weight:800;overflow-wrap:anywhere}
 .ytl{font-size:13px;color:var(--mute);font-weight:600}
@@ -85,10 +85,11 @@ button:disabled{opacity:.45;cursor:default}
 .endhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin:22px 0}
 .endhead h2{font-size:clamp(36px,6vw,60px)}
 .mosaic{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
-.tile{position:relative;aspect-ratio:1;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--soft);cursor:pointer;padding:0;min-height:0}
+.tile{position:relative;aspect-ratio:1;border:3px solid #0d0d0d;border-radius:50%;overflow:hidden;background:var(--soft);cursor:pointer;padding:0;min-height:0}
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
-.tile b{position:absolute;left:4px;top:4px;background:var(--ink);color:var(--card);font-size:13px;padding:0 6px;border-radius:4px}
-.tile i{position:absolute;inset:auto 0 0 0;font-style:normal;font-size:13px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;padding:14px 6px 4px;text-align:left;line-height:1.2}
+.tile b{position:absolute;left:50%;top:6px;translate:-50% 0;background:var(--ink);color:var(--card);font-size:13px;padding:0 6px;border-radius:4px}
+.tile i{position:absolute;inset:auto 0 0 0;font-style:normal;font-size:12px;font-weight:700;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;padding:16px 18% 12px;text-align:center;line-height:1.15}
+.tile::after{content:"";position:absolute;left:50%;top:50%;width:9%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:var(--bg);box-shadow:0 0 0 3px rgba(0,0,0,.5)}
 .tracks{columns:2 320px;column-gap:40px;margin:28px 0}
 .tracks h3{font-size:22px;margin:14px 0 6px;break-after:avoid}
 .tracks div{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;padding:3px 0;break-inside:avoid;border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
@@ -269,7 +270,7 @@ function cardHTML(i){
   const secs=final?10:5;
   const acts=shown?`<div class="acts"><button class="pl" data-i="${i}" aria-label="Play ${secs} seconds of ${esc(s.t)}">${PLAY} ${secs}s</button>${final?`<button class="pick" data-i="${i}">${isSel?'Saved':'Save'}</button>`:''}</div>`:'';
   return`<article class="card${shown?'':' hid'}${isSel&&final?' sel':''}${isNext?' next':''}${justRev===i?' flip':''}" data-i="${i}" ${isNext?'tabindex="0" role="button" aria-label="Reveal song '+(i+1)+'"':''}>
-    <div class="sleeve"><div class="disc"></div><div class="cover">${cv}</div><div class="prog"></div></div>
+    <div class="sleeve"><div class="disc"><div class="cover">${cv}</div></div><div class="prog"></div></div>
     <div class="meta"><h3>${shown?esc(s.t):'Song '+(i+1)}</h3><p>${shown?esc(s.a):(isNext?'Tap to reveal':'Still in the crate')}</p>${shown?`<a class="ytl" href="${esc(ytSearch(s))}" target="_blank" rel="noopener">Full song on YouTube</a>`:''}</div>
     ${acts}</article>`;
 }
