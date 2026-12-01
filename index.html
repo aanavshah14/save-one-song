@@ -112,7 +112,7 @@ button:disabled{opacity:.45;cursor:default}
 </div>
 <div class="bar" id="bar"></div>
 <div class="toast" id="toast" role="status"></div>
-<audio id="au" preload="auto"></audio>
+<audio id="au" preload="auto" crossorigin="anonymous"></audio><audio id="au2" preload="auto" crossorigin="anonymous"></audio>
 
 <script>
 {
@@ -244,21 +244,55 @@ function hookOf(s,m){
 }
 function prepareYear(y){(async()=>{for(const s of DATA[y]){const m=await look(s);if(S.year!==y)return;if(m)await hookOf(s,m)}})()}
 
-// ---------- audio ----------
-const au=$('#au');
+// ---------- audio: two players so songs crossfade instead of cutting ----------
+const els=[$('#au'),$('#au2')];
+let actx=null;
+function ensureCtx(){
+  if(actx){if(actx.state==='suspended')actx.resume().catch(()=>{});return}
+  try{actx=new (window.AudioContext||window.webkitAudioContext)();els.forEach(el=>{const g=actx.createGain();actx.createMediaElementSource(el).connect(g).connect(actx.destination);el._g=g})}catch(e){actx=null}
+}
+function setVol(el,v){el._ft=(el._ft||0)+1;if(el._g&&actx){const g=el._g.gain;g.cancelScheduledValues(actx.currentTime);g.setValueAtTime(v,actx.currentTime)}else el.volume=v}
+function fade(el,to,ms,then){
+  el._ft=(el._ft||0)+1;const tk=el._ft;
+  if(el._g&&actx){const g=el._g.gain,t=actx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(to,t+ms/1000)}
+  else{const from=el.volume,t0=performance.now();const step=now=>{if(el._ft!==tk)return;const f=Math.min(1,(now-t0)/ms);el.volume=Math.max(0,Math.min(1,from+(to-from)*f));if(f<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+  setTimeout(()=>{if(el._ft===tk&&then)then()},ms+30);
+}
 let P=null,raf=0,tok=0,AUTO=null;
+const XF=1400; // crossfade length between songs (ms)
 function cardOf(i){return document.querySelector(`.card[data-i="${i}"]`)}
+function clearCard(i,secs){const c=cardOf(i);if(c){c.classList.remove('play','paused');const pr=c.querySelector('.prog');if(pr)pr.style.width='0';const b=c.querySelector('.pl');if(b)b.innerHTML=PLAY+' '+secs+'s'}}
 function stopAudio(){
   tok++;cancelAnimationFrame(raf);
-  if(P){const c=cardOf(P.i);if(c){c.classList.remove('play','paused');const pr=c.querySelector('.prog');if(pr)pr.style.width='0';const b=c.querySelector('.pl');if(b)b.innerHTML=PLAY+' '+P.secs+'s'}}
-  P=null;try{au.pause()}catch{}au.volume=1;
+  if(P)clearCard(P.i,P.secs);
+  P=null;els.forEach(el=>fade(el,0,120,()=>{try{el.pause()}catch{}}));
 }
-async function play(i,secs,onEnd){
+// let the playing song fade out underneath the next one
+function handOff(ms){
+  if(!P)return null;
+  tok++;cancelAnimationFrame(raf);
+  const old=P;P=null;const el=old.el;
+  if(el){fade(el,0,ms,()=>{try{el.pause()}catch{}clearCard(old.i,old.secs);preloadNext(el)})}else clearCard(old.i,old.secs);
+  return el;
+}
+// load the next unrevealed song into the idle player so it starts on cue
+async function preloadNext(el){
+  const y=S.year,r=S.rev[y]||0;if(!AUTO||r>=10||(P&&P.el===el))return;
+  const s=DATA[y][r];const m=await look(s);if(!m||S.year!==y||(P&&P.el===el))return;
+  const off=await hookOf(s,m);if(S.year!==y||(P&&P.el===el))return;
+  if(el._for===s.k)return;el._for=s.k;el.src=m.u;el.preload='auto';
+  const seek=()=>{try{el.currentTime=off}catch{}};if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});
+  try{el.load()}catch{}
+}
+async function play(i,secs,onEnd,xf){
   const y=S.year,s=DATA[y][i];
   if(P&&P.i===i&&!onEnd){stopAudio();renderBar();return}
-  stopAudio();
+  const fadeMs=xf||(P?500:0);
+  const prevEl=P?handOff(fadeMs||500):null;
+  if(!prevEl&&P)stopAudio();
   const my=++tok;
-  P={i,secs,y,onEnd,paused:false};
+  const el=els.find(e=>e!==prevEl&&e._for===s.k)||els.find(e=>e!==prevEl)||els[0];
+  P={i,secs,y,onEnd,paused:false,el,handed:false};
   const card=cardOf(i);
   if(card){card.classList.add('play');const b=card.querySelector('.pl');if(b)b.innerHTML=STOP+' Stop'}
   const m=await look(s);
@@ -267,29 +301,32 @@ async function play(i,secs,onEnd){
   const off=await Promise.race([hookOf(s,m),new Promise(r=>setTimeout(()=>r(null),2500))]);
   if(my!==tok)return;
   const start=off??0;
-  if(au.src!==m.u)au.src=m.u;
-  const seek=()=>{try{au.currentTime=start}catch{}};
-  if(au.readyState>=1)seek();else au.addEventListener('loadedmetadata',seek,{once:true});
-  au.volume=1;
-  try{await au.play()}catch(e){if(my===tok){stopAudio();toast('Tap play to start the clip.');renderBar()}return}
+  if(el._for!==s.k||!el.src){el._for=s.k;el.src=m.u}
+  const seek=()=>{if(Math.abs(el.currentTime-start)>0.3)try{el.currentTime=start}catch{}};
+  if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});
+  setVol(el,fadeMs?0:1);
+  try{await el.play()}catch(e){if(my===tok){stopAudio();toast('Tap play to start the clip.');renderBar()}return}
   if(my!==tok)return;
-  if(P.paused){au.pause()}
-  const len=secs*1000;let lastCT=-1,stallT=performance.now();
+  if(fadeMs)fade(el,1,fadeMs);
+  if(P.paused)el.pause();
+  const len=secs*1000,moreToCome=()=>AUTO&&(S.rev[y]||0)<10;
+  let lastCT=-1,stallT=performance.now(),outFade=false;
   const tick=now=>{
     if(my!==tok)return;
-    const ct=au.currentTime;
+    const ct=el.currentTime;
     if(ct!==lastCT||P.paused){lastCT=ct;stallT=now}
     // time the clip by what has actually played; give up on a clip that stalls for 6 s
-    const el=now-stallT>6000?len:Math.max(0,(ct-start)*1000);
-    const pr=cardOf(i)?.querySelector('.prog');if(pr)pr.style.width=Math.min(100,el/len*100)+'%';
-    if(len-el<400)au.volume=Math.max(0,(len-el)/400);
-    if(el>=len||au.ended){const cb=P.onEnd;stopAudio();if(cb)cb();else renderBar();return}
+    const el2=now-stallT>6000?len:Math.max(0,(ct-start)*1000);
+    const pr=cardOf(i)?.querySelector('.prog');if(pr)pr.style.width=Math.min(100,el2/len*100)+'%';
+    if(P.onEnd&&!P.handed&&moreToCome()&&len-el2<=XF){P.handed=true;P.onEnd();return}
+    if(!outFade&&len-el2<=600&&!moreToCome()){outFade=true;fade(el,0,600)}
+    if(el2>=len||el.ended){const cb=P.onEnd;stopAudio();if(cb)cb();else renderBar();return}
     raf=requestAnimationFrame(tick);
   };
   raf=requestAnimationFrame(tick);
 }
 function togglePause(){
-  if(P){P.paused=!P.paused;if(P.paused)au.pause();else au.play().catch(()=>{});cardOf(P.i)?.classList.toggle('paused',P.paused)}
+  if(P){P.paused=!P.paused;if(P.paused)P.el.pause();else P.el.play().catch(()=>{});cardOf(P.i)?.classList.toggle('paused',P.paused)}
   else if(AUTO){AUTO.paused=!AUTO.paused;if(!AUTO.paused)autoNext(S.year)}
   renderBar();
 }
@@ -376,24 +413,27 @@ function render(){stopAudio();renderStrip();if(S.view==='intro')renderIntro();el
 
 // ---------- actions ----------
 function goYear(y){AUTO=null;S.view='year';S.year=y;sel=null;save();render()}
-function reveal(){
+function reveal(xf){
   const y=S.year,r=S.rev[y]||0;if(r>=10)return;
   S.rev[y]=r+1;justRev=r;save();
-  stopAudio();renderStrip();renderYear();
-  if(AUTO){AUTO.paused=false;play(r,5,()=>autoNext(y))}else play(r,5);
+  if(!xf)stopAudio();
+  const keepEl=P&&P.el;renderStrip();renderYear();
+  if(P)cardOf(P.i)?.classList.add('play');
+  if(AUTO){AUTO.paused=false;play(r,5,()=>autoNext(y),xf)}else play(r,5,null,xf);
   renderBar();
 }
-function startCrate(){AUTO={y:S.year,paused:false};reveal()}
+function startCrate(){ensureCtx();AUTO={y:S.year,paused:false};reveal()}
 function autoNext(y){
   if(!AUTO||AUTO.y!==y||S.year!==y||S.view!=='year')return;
-  renderBar();
+  if(AUTO.paused){renderBar();return}
   if((S.rev[y]||0)>=10){AUTO=null;renderYear();toast('All ten revealed. 10-second clips unlocked.');return}
-  setTimeout(()=>{if(AUTO&&AUTO.y===y&&!AUTO.paused&&!P&&S.year===y)reveal()},700);
+  reveal(XF);
 }
 function skipSong(){
+  ensureCtx();
   const y=S.year;if((S.rev[y]||0)>=10)return;
   if(!AUTO)AUTO={y,paused:false};
-  AUTO.paused=false;reveal();
+  AUTO.paused=false;reveal(P?600:0);
 }
 function nextOpen(from){const i=YEARS.indexOf(from);for(const y of [...YEARS.slice(i+1),...YEARS.slice(0,i)])if(S.picks[y]===undefined)return y;return null}
 function advance(){const n=nextOpen(S.year);if(n===null){S.view='end';save();render()}else goYear(n)}
@@ -411,7 +451,7 @@ document.addEventListener('click',e=>{
   if(t.classList.contains('cell'))return goYear(+t.dataset.y);
   if(t.classList.contains('tile'))return goYear(+t.dataset.y);
   if(t.classList.contains('card')){const r=S.rev[S.year]||0;if(r<10&&(t.classList.contains('next')||t.classList.contains('play')||+t.dataset.i===r-1))return AUTO||r?skipSong():startCrate();return}
-  if(t.classList.contains('pl')){if((S.rev[S.year]||0)<10)return;return play(+t.dataset.i,10)}
+  if(t.classList.contains('pl')){if((S.rev[S.year]||0)<10)return;ensureCtx();return play(+t.dataset.i,10)}
   if(t.classList.contains('pick'))return choose(+t.dataset.i);
   switch(t.id){
     case'go':return goYear(S.picks[S.year]===undefined?S.year:(nextOpen(S.year)??S.year));
@@ -432,7 +472,7 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '&&!onBtn){e.preventDefault();if(r<10&&!AUTO)startCrate();else togglePause();return}
   if(e.key==='Enter'&&!onBtn&&r>=10){e.preventDefault();confirmPick();return}
   if(e.key==='ArrowRight'&&r<10){e.preventDefault();skipSong();return}
-  if(/^[0-9]$/.test(e.key)&&r>=10){play(e.key==='0'?9:+e.key-1,10);return}
+  if(/^[0-9]$/.test(e.key)&&r>=10){ensureCtx();play(e.key==='0'?9:+e.key-1,10);return}
   if((e.key==='s'||e.key==='S')&&r>=10){if(P&&sel!==P.i)choose(P.i);else confirmPick()}
 });
 const st=document.createElement('style');st.textContent='.hero .spin{animation:spin 8s linear infinite}';document.head.appendChild(st);
