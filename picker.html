@@ -37,6 +37,13 @@ button:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid 
 .bar .now{flex:1 1 220px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar button{background:transparent;color:var(--bg);border-color:var(--bg)}
 .bar .go{background:var(--acc);border-color:var(--acc);color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin:0 0 14px}
+.tools label{display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:800;color:var(--mute)}
+.tools input,.tools select{font:inherit;color:var(--ink);min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--card);padding:6px 10px;font-weight:600}
+.tools input{width:min(260px,70vw)}.tools .grow{flex:1 1 auto}
+.tools input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.shown{font-size:14px;color:var(--mute);font-weight:600;align-self:center}
+.empty{grid-column:1/-1;padding:30px;text-align:center;border:2px dashed var(--ink);border-radius:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px}
 .card{position:relative;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:10px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:transform .12s}
 .card:hover{transform:translateY(-2px)}
@@ -72,6 +79,14 @@ dialog textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace
   <div class="yearrow"><button id="prev" aria-label="Previous year">‹</button><div class="yr" id="yr"></div><button id="next" aria-label="Next year">›</button><select id="pick" aria-label="Jump to year"></select></div>
   <div class="strip" id="strip"></div><div class="dec" id="dec" aria-hidden="true"></div>
   <div class="bar"><div class="cnt"><b id="cnt">0</b><span>of 10 picked for <span id="cy"></span></span></div><span class="now" id="now">Tap ▶ to hear a chorus.</span><button id="pp" hidden>Pause</button><button id="clear">Clear year</button><button class="go" id="nexty">Next year ›</button></div>
+  <div class="tools" role="search">
+    <label>Search<input id="q" type="search" placeholder="Song, artist or album" autocomplete="off"></label>
+    <label>Order by<select id="sort"><option value="rank">Rank (Billboard + streams)</option><option value="st">Most streams</option><option value="st-">Fewest streams</option><option value="t">Song name A–Z</option><option value="a">Artist A–Z</option><option value="g">Genre A–Z</option><option value="bb">Billboard position</option></select></label>
+    <label>Genre<select id="gen"><option value="">All genres</option></select></label>
+    <label>Show<select id="show"><option value="">All songs</option><option value="p">Picked</option><option value="u">Not picked</option></select></label>
+    <label>Streams<select id="minst"><option value="0">Any</option><option value="1e8">100M+</option><option value="5e8">500M+</option><option value="1e9">1B+</option><option value="2e9">2B+</option></select></label>
+    <span class="shown" id="shown"></span><button id="reset" hidden>Reset</button>
+  </div>
   <div class="grid" id="grid"></div>
   <div class="foot"><button id="exp">Copy my picks</button><button id="imp">Paste picks</button><a href="./" style="font-weight:800;color:var(--ink)">Play the game →</a></div>
   <p class="note">Streams: all-time Spotify totals from kworb.net (n/a where the song isn't tracked). Genre and album: each song's Wikipedia page. Previews: Apple Music, or Deezer for explicit versions Apple only has clean. Billboard's year-end ranking already folds in sales and radio, so those count through the Billboard half of the score.</p>
@@ -171,15 +186,48 @@ function renderStrip(){
 function renderCount(){const n=picked(Y).length;$('#cnt').textContent=n;$('#cnt').classList.toggle('full',n>=10);$('#cy').textContent=Y}
 function cardHTML(s,i){const p=picked(Y),k=p.indexOf(s.id);const img=(itCache[s.k]&&itCache[s.k].art)||artCache[s.id];
   return`<article class="card${k>=0?' sel':''}" data-i="${i}" tabindex="0" aria-pressed="${k>=0}" aria-label="${esc(s.t)} by ${esc(s.a)}"><span class="tag">${k>=0?'✓ '+(k+1):'#'+(i+1)}</span><div class="disc">${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<button class="pl" data-i="${i}" aria-label="Play chorus of ${esc(s.t)}">${PLAY}</button></div><div class="t"><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div><div class="meta"><span class="st">${fmt(s.st)} Spotify streams</span><span>${esc(s.g||'—')}</span><span>${s.al&&s.al!=='Single'?'Album: '+esc(s.al):'Single'}</span><span>Billboard: ${esc(s.c)}</span></div><div class="prog"><i></i></div></article>`}
+// order and filter
+const F=Object.assign({q:'',sort:'rank',gen:'',show:'',minst:0},store.get('sos-pick-view',{}),{q:''});
+const FAM=[['Pop',/pop/],['Rock',/rock|metal|punk|grunge|new wave|emo/],['R&B and soul',/r&b|rhythm and blues|soul|motown|new jack|quiet storm/],['Hip hop and rap',/hip hop|hip-hop|rap|trap|drill|crunk|g-funk/],['Country',/country|bluegrass|americana/],['Dance and electronic',/dance|house|edm|electro|techno|trance|synth|eurodance|dubstep/],['Disco',/disco/],['Funk',/funk/],['Latin',/latin|reggaeton|salsa|bachata|cumbia|corrido/],['Folk and singer-songwriter',/folk|singer-songwriter/],['Reggae',/reggae|dancehall|ska/],['Jazz and blues',/jazz|(?<!rhythm and )blues|swing/],['Ballads and soft rock',/ballad|soft rock|easy listening|adult contemporary|yacht/],['Gospel and Christian',/gospel|christian/]];
+const gList=s=>String(s.g||'').split(/\s*[,;/]\s*|\s*\n\s*/).map(x=>x.replace(/\[.*?\]/g,'').trim()).filter(Boolean);
+const gKey=x=>x.toLowerCase().replace(/[\s-]+/g,' ');
+const gLabel=x=>x.charAt(0).toUpperCase()+x.slice(1);
+const fams=s=>{const g=String(s.g||'').toLowerCase();return FAM.filter(([,re])=>re.test(g)).map(([n])=>n)};
+function genreOptions(){const L=songs(Y),fc={},gc={},gl={};
+  for(const s of L){for(const f of fams(s))fc[f]=(fc[f]||0)+1;for(const x of new Set(gList(s).map(gKey))){gc[x]=(gc[x]||0)+1;gl[x]=gl[x]||gLabel(x)}}
+  const fo=FAM.map(([n])=>n).filter(n=>fc[n]).map(n=>`<option value="f:${esc(n)}">${esc(n)} (${fc[n]})</option>`).join('');
+  const go=Object.keys(gc).sort((a,b)=>gc[b]-gc[a]||a.localeCompare(b)).map(x=>`<option value="g:${esc(x)}">${esc(gl[x])} (${gc[x]})</option>`).join('');
+  $('#gen').innerHTML=`<option value="">All genres</option>${fo?`<optgroup label="Broad">${fo}</optgroup>`:''}${go?`<optgroup label="Specific">${go}</optgroup>`:''}`;
+  if(F.gen&&![...$('#gen').options].some(o=>o.value===F.gen))F.gen='';$('#gen').value=F.gen}
+const cmp=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base',ignorePunctuation:true,numeric:true});
+const artistKey=a=>String(a).replace(/^the\s+/i,'');
+const bestBB=s=>Math.min(...String(s.c).split(',').map(x=>+x.split('#')[1]||999));
+function visible(){const L=songs(Y),p=picked(Y),q=norm(F.q);
+  let v=L.map((s,i)=>({s,i})).filter(({s})=>{
+    if(q&&!norm(s.t+' '+s.a+' '+(s.al||'')).includes(q))return false;
+    if(F.gen.startsWith('f:')&&!fams(s).includes(F.gen.slice(2)))return false;
+    if(F.gen.startsWith('g:')&&!gList(s).map(gKey).includes(F.gen.slice(2)))return false;
+    if(F.show==='p'&&!p.includes(s.id))return false;if(F.show==='u'&&p.includes(s.id))return false;
+    if(F.minst&&(s.st||0)<F.minst)return false;return true});
+  const by={st:(x,y)=>(y.s.st||0)-(x.s.st||0),'st-':(x,y)=>(x.s.st||Infinity)-(y.s.st||Infinity),t:(x,y)=>cmp(x.s.t,y.s.t),a:(x,y)=>cmp(artistKey(x.s.a),artistKey(y.s.a))||cmp(x.s.t,y.s.t),g:(x,y)=>(!x.s.g-!y.s.g)||cmp(gList(x.s)[0]||'',gList(y.s)[0]||'')||x.i-y.i,bb:(x,y)=>bestBB(x.s)-bestBB(y.s)||x.i-y.i}[F.sort];
+  if(by)v.sort((x,y)=>by(x,y)||x.i-y.i);return v}
+function renderGrid(){
+  const v=visible(),busy=F.q||F.gen||F.show||F.minst;
+  $('#grid').innerHTML=v.length?v.map(({s,i})=>cardHTML(s,i)).join(''):'<p class="empty">No songs match. <button id="reset2">Show all 50</button></p>';
+  $('#shown').textContent=busy?`Showing ${v.length} of ${songs(Y).length}`:'';$('#reset').hidden=!busy;
+  if(P){const c=document.querySelector(`.card[data-i="${P.i}"]`);if(c){c.classList.add('play');c.classList.toggle('paused',P.paused);c.querySelector('.pl').innerHTML=STOP}}
+  store.set('sos-pick-view',{sort:F.sort,gen:F.gen,show:F.show,minst:F.minst})}
+function syncTools(){$('#q').value=F.q;$('#sort').value=F.sort;$('#show').value=F.show;$('#minst').value=String(F.minst)}
 function render(){
   stop();$('#yr').textContent=Y;$('#pick').value=Y;store.set('sos-pick-year',Y);
-  $('#grid').innerHTML=songs(Y).map(cardHTML).join('');renderStrip();renderCount();
+  genreOptions();syncTools();renderGrid();renderStrip();renderCount();
   const y=Y;(async()=>{for(const [i,s] of songs(y).entries()){if(Y!==y)return;if(s.id in artCache)continue;const img=await cover(s);const d=document.querySelector(`.card[data-i="${i}"] .disc`);if(img&&d&&!d.querySelector('img'))d.insertAdjacentHTML('afterbegin',`<img src="${esc(img)}" alt="" referrerpolicy="no-referrer">`)}})();
 }
 function toggle(i){const s=songs(Y)[i];const p=[...picked(Y)];const k=p.indexOf(s.id);
   if(k>=0)p.splice(k,1);else{if(p.length>=10){toast('This crate is full. Unpick one first.');return}p.push(s.id)}
   CR[Y]=p;saveCR();
   document.querySelectorAll('.card').forEach(c=>{const s2=songs(Y)[+c.dataset.i];const k2=p.indexOf(s2.id);c.classList.toggle('sel',k2>=0);c.setAttribute('aria-pressed',k2>=0);c.querySelector('.tag').textContent=k2>=0?'✓ '+(k2+1):'#'+(+c.dataset.i+1)});
+  if(F.show)renderGrid();
   renderCount();renderStrip();if(p.length===10&&k<0)toast(`${Y} is done. Next year ›`);
 }
 // player
@@ -195,7 +243,7 @@ async function play(i){
   au.src=m.u;const seek=()=>{try{au.currentTime=start}catch{}};if(au.readyState>=1)seek();else au.addEventListener('loadedmetadata',seek,{once:true});
   try{await au.play()}catch(e){if(my===tok){stop();toast('Tap ▶ again to play.')}return}
   if(my!==tok)return;$('#now').textContent=`Now playing: ${s.t} · ${s.a}`;$('#pp').hidden=false;$('#pp').textContent='Pause';
-  const len=12000;const tick=()=>{if(my!==tok)return;const el=Math.max(0,(au.currentTime-start)*1000);c.querySelector('.prog i').style.width=Math.min(100,el/len*100)+'%';if(len-el<500)au.volume=Math.max(0,(len-el)/500);if(el>=len||au.ended){stop();return}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
+  const len=12000;const tick=()=>{if(my!==tok)return;const el=Math.max(0,(au.currentTime-start)*1000);const cc=document.querySelector(`.card[data-i="${i}"]`);if(cc)cc.querySelector('.prog i').style.width=Math.min(100,el/len*100)+'%';if(len-el<500)au.volume=Math.max(0,(len-el)/500);if(el>=len||au.ended){stop();return}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
 }
 function pauseToggle(){if(!P)return;P.paused=!P.paused;if(P.paused)au.pause();else au.play().catch(()=>{});document.querySelector(`.card[data-i="${P.i}"]`)?.classList.toggle('paused',P.paused);$('#pp').textContent=P.paused?'Resume':'Pause'}
 function go(y){if(DATA[y]){Y=y;render();scrollTo({top:0})}}
@@ -206,17 +254,23 @@ document.addEventListener('click',e=>{
   if(b){if(b.classList.contains('pl')){e.stopPropagation();return play(+b.dataset.i)}
     if(b.classList.contains('cell'))return go(+b.dataset.y);
     switch(b.id){case'prev':return step(-1);case'next':return step(1);case'nexty':return step(1);case'pp':return pauseToggle();
+      case'reset':case'reset2':F.q='';F.gen='';F.show='';F.minst=0;syncTools();$('#gen').value='';renderGrid();return;
       case'clear':if(picked(Y).length){CR[Y]=[];saveCR();render()}return;
       case'exp':{const t=JSON.stringify(CR);navigator.clipboard?.writeText(t).then(()=>toast('Copied. Paste it on another device with “Paste picks”.')).catch(()=>dlg('Copy this text:',t));return}
       case'imp':return dlg('Paste picks copied from another device:','',v=>{try{const o=JSON.parse(v);if(o&&typeof o==='object'){CR=o;saveCR();render();toast('Picks loaded.')}}catch{toast('That doesn\'t look like copied picks.')}});}
     return}
   const c=e.target.closest('.card');if(c)toggle(+c.dataset.i);
 });
-document.addEventListener('keydown',e=>{if(e.target.closest('textarea,dialog'))return;
+document.addEventListener('keydown',e=>{if(e.target.closest('textarea,dialog,input,select'))return;
   if(e.key===' '&&!e.target.closest('button,select')){e.preventDefault();pauseToggle()}
   if((e.key==='Enter')&&e.target.classList.contains('card')){e.preventDefault();toggle(+e.target.dataset.i)}
   if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
 $('#pick').addEventListener('change',e=>go(+e.target.value));
+$('#q').addEventListener('input',e=>{F.q=e.target.value;renderGrid()});
+$('#sort').addEventListener('change',e=>{F.sort=e.target.value;renderGrid()});
+$('#gen').addEventListener('change',e=>{F.gen=e.target.value;renderGrid()});
+$('#show').addEventListener('change',e=>{F.show=e.target.value;renderGrid()});
+$('#minst').addEventListener('change',e=>{F.minst=+e.target.value;renderGrid()});
 fetch('data/songs50.json').then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR){CR={};for(const [y,ids] of Object.entries(d.seed||{}))CR[y]=ids.slice(0,10);saveCR()}
