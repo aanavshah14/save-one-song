@@ -13,5 +13,6 @@ allv = {y: [[s['t'], s['a'], s['k'], s['id']] for s in lst] for y, lst in d['yea
 h = open('stage.html', encoding='utf-8').read()
 h = h.replace('/*SONGS*/{}', json.dumps(allv, ensure_ascii=False, separators=(',', ':')))
 h = h.replace('/*SEED*/{}', json.dumps(d.get('seed', {}), separators=(',', ':')))
+h = h.replace("/*CV*/''", json.dumps(d.get('cv', '')))
 open('index.html', 'w', encoding='utf-8').write(h)
 print('years', len(allv), 'songs', sum(len(v) for v in allv.values()), 'seeded years', len(d.get('seed', {})))

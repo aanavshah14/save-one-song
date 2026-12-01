@@ -117,9 +117,9 @@ button:disabled{opacity:.45;cursor:default}
 <script>
 {
 // ---------- Song data: "Title~Artist" (optional "~seconds" to shift where the clip starts) ----------
-const ALL=/*SONGS*/{},SEED=/*SEED*/{};
+const ALL=/*SONGS*/{},SEED=/*SEED*/{},CV=/*CV*/'';
 // each year's crate: the 10 chosen on the "Choose songs" page (saved on this device), topped up from the year's top-ranked songs
-const CRATES=(()=>{try{return JSON.parse(localStorage.getItem('sos-crates'))||SEED}catch{return SEED}})();
+const CRATES=(()=>{try{if(localStorage.getItem('sos-crates-v')!==CV){localStorage.setItem('sos-crates',JSON.stringify(SEED));localStorage.setItem('sos-crates-v',CV);return SEED}return JSON.parse(localStorage.getItem('sos-crates'))||SEED}catch{return SEED}})();
 const YEARS=Object.keys(ALL).map(Number);
 const DATA={},SIG={};
 for(const y of YEARS){const ids=[...new Set((CRATES[y]||[]).map(id=>ALL[y].findIndex(r=>r[3]===id)).filter(i=>i>=0))].slice(0,10);
