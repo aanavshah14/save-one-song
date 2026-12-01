@@ -194,12 +194,12 @@ const gKey=x=>x.toLowerCase().replace(/[\s-]+/g,' ');
 const gLabel=x=>x.charAt(0).toUpperCase()+x.slice(1);
 const fams=s=>{const g=String(s.g||'').toLowerCase();return FAM.filter(([,re])=>re.test(g)).map(([n])=>n)};
 function genreOptions(){const L=songs(Y),fc={},gc={},gl={};
-  for(const s of L){for(const f of fams(s))fc[f]=(fc[f]||0)+1;for(const x of new Set(gList(s).map(gKey))){gc[x]=(gc[x]||0)+1;gl[x]=gl[x]||gLabel(x)}}
+  for(const s of L){for(const f of fams(s))fc[f]=(fc[f]||0)+1;const seen=new Set();for(const g of gList(s)){const x=gKey(g);if(seen.has(x))continue;seen.add(x);gc[x]=(gc[x]||0)+1;gl[x]=gl[x]||gLabel(g)}}
   const fo=FAM.map(([n])=>n).filter(n=>fc[n]).map(n=>`<option value="f:${esc(n)}">${esc(n)} (${fc[n]})</option>`).join('');
   const go=Object.keys(gc).sort((a,b)=>gc[b]-gc[a]||a.localeCompare(b)).map(x=>`<option value="g:${esc(x)}">${esc(gl[x])} (${gc[x]})</option>`).join('');
   $('#gen').innerHTML=`<option value="">All genres</option>${fo?`<optgroup label="Broad">${fo}</optgroup>`:''}${go?`<optgroup label="Specific">${go}</optgroup>`:''}`;
   if(F.gen&&![...$('#gen').options].some(o=>o.value===F.gen))F.gen='';$('#gen').value=F.gen}
-const cmp=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base',ignorePunctuation:true,numeric:true});
+const sk=x=>String(x).replace(/^[^\p{L}\p{N}]+/u,'');const cmp=(a,b)=>sk(a).localeCompare(sk(b),undefined,{sensitivity:'base',numeric:true});
 const artistKey=a=>String(a).replace(/^the\s+/i,'');
 const bestBB=s=>Math.min(...String(s.c).split(',').map(x=>+x.split('#')[1]||999));
 function visible(){const L=songs(Y),p=picked(Y),q=norm(F.q);
