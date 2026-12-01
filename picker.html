@@ -35,6 +35,7 @@ button:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid 
 .dec{display:grid;grid-template-columns:repeat(57,minmax(0,1fr));font-size:13px;color:var(--mute);font-weight:600}.dec span{white-space:nowrap}
 .bar{position:sticky;top:0;z-index:5;background:rgba(18,18,18,.95);backdrop-filter:blur(8px);border:1px solid var(--line);color:var(--ink);margin:14px 0 14px;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
 .cnt{display:flex;align-items:baseline;gap:8px}.cnt b{font-size:34px}.cnt b.full{color:var(--acc)}
+.bar .tm{font-variant-numeric:tabular-nums;min-width:3.2em}
 .bar .now{flex:1 1 220px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar button{background:transparent;color:var(--ink);border-color:#4a4a4a}
 .bar .go{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -81,7 +82,7 @@ dialog textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace
   <p class="intro">Each year shows 50 songs released that year. Every year's 15 most-streamed songs on Spotify are always in; the rest are ranked 70% on all-time Spotify streams and 30% on Billboard's year-end Hot 100. Tap a record to put it in that year's crate (10 per year). The ▶ button plays its chorus right here, and Space pauses. Your picks save on this device and the game uses them automatically.</p>
   <div class="yearrow"><button id="prev" aria-label="Previous year">‹</button><div class="yr" id="yr"></div><button id="next" aria-label="Next year">›</button><select id="pick" aria-label="Jump to year"></select></div>
   <div class="strip" id="strip"></div><div class="dec" id="dec" aria-hidden="true"></div>
-  <div class="bar"><div class="cnt"><b id="cnt">0</b><span>of 10 picked for <span id="cy"></span></span></div><span class="now" id="now">Tap ▶ to hear a chorus.</span><button id="pp" hidden>Pause</button><button id="clear">Clear year</button><button class="go" id="nexty">Next year ›</button></div>
+  <div class="bar"><div class="cnt"><b id="cnt">0</b><span>of 10 picked for <span id="cy"></span></span></div><span class="now" id="now">Tap ▶ to hear a chorus.</span><b id="tm" class="tm"></b><button id="pp" hidden>Pause</button><button id="full" hidden>Hear all 30 s</button><button id="setst" hidden title="Make the clip start where the song is now">Start clip here</button><button id="clear">Clear year</button><button class="go" id="nexty">Next year ›</button></div>
   <div class="tools" role="search">
     <label>Search<input id="q" type="search" placeholder="Song, artist or album" autocomplete="off"></label>
     <label>Order by<select id="sort"><option value="rank">Rank (streams + Billboard)</option><option value="st">Most streams</option><option value="st-">Fewest streams</option><option value="t">Song name A–Z</option><option value="a">Artist A–Z</option><option value="g">Genre A–Z</option><option value="bb">Billboard position</option><option value="d">Release date</option></select></label>
@@ -189,7 +190,9 @@ function findHook(ab){const n=ab.numberOfChannels,sr=ab.sampleRate,len=ab.length
   for(let s=2;s<=last;s++){let v=0;for(let k=s;k<s+W;k++)v+=sc[k];if(v>bv){bv=v;best=s}}
   let snap=best,jump=-1;for(let f=Math.max(2,best-6);f<=Math.min(frames-1,best+4);f++){const j=rms[f]-rms[f-2];if(j>jump){jump=j;snap=f}}
   return Math.max(0,Math.round((snap*F/sr-0.15)*10)/10)}
-function hookOf(s,m){const K=hookKey(s,m);if(K in hookCache)return Promise.resolve(hookCache[K]);if(hookBusy[K])return hookBusy[K];
+// clip starts set by ear in the song picker (song + track -> seconds) win over the automatic chorus finder
+const STARTS=(()=>{try{return JSON.parse(localStorage.getItem('sos-starts'))||{}}catch{return {}}})();
+function hookOf(s,m){{const K0=hookKey(s,m);if(K0 in STARTS)return Promise.resolve(STARTS[K0]);if(s.hs!=null)return Promise.resolve(s.hs)}const K=hookKey(s,m);if(K in hookCache)return Promise.resolve(hookCache[K]);if(hookBusy[K])return hookBusy[K];
   return hookBusy[K]=(async()=>{try{const buf=await (await fetch(m.u)).arrayBuffer();const ab=await new OfflineAudioContext(1,44100,44100).decodeAudioData(buf);const off=findHook(ab);hookCache[K]=off;store.set('sos-hook3',hookCache);return off}catch(e){return 0}finally{delete hookBusy[K]}})()}
 
 // render
@@ -258,19 +261,22 @@ function toggle(i){const s=songs(Y)[i];const p=[...picked(Y)];const k=p.indexOf(
 }
 // player
 const au=$('#au');let P=null,raf=0,tok=0;
-function stop(){tok++;cancelAnimationFrame(raf);if(P){const c=document.querySelector(`.card[data-i="${P.i}"]`);if(c){c.classList.remove('play','paused');c.querySelector('.prog i').style.width='0';c.querySelector('.pl').innerHTML=PLAY}}P=null;try{au.pause()}catch{}au.volume=1;$('#now').textContent='Tap ▶ to hear a chorus.';$('#pp').hidden=true}
-async function play(i){
-  if(P&&P.i===i){stop();return}
-  stop();const my=++tok,s=songs(Y)[i];P={i,paused:false};
+function stop(){tok++;cancelAnimationFrame(raf);if(P){const c=document.querySelector(`.card[data-i="${P.i}"]`);if(c){c.classList.remove('play','paused');c.querySelector('.prog i').style.width='0';c.querySelector('.pl').innerHTML=PLAY}}P=null;try{au.pause()}catch{}au.volume=1;$('#now').textContent='Tap ▶ to hear a chorus.';$('#pp').hidden=true;$('#full').hidden=true;$('#setst').hidden=true;$('#tm').textContent=''}
+async function play(i,full){
+  if(P&&P.i===i&&!full){stop();return}
+  stop();const my=++tok,s=songs(Y)[i];P={i,paused:false,full:!!full,s};
   const c=document.querySelector(`.card[data-i="${i}"]`);c.classList.add('play');c.querySelector('.pl').innerHTML=STOP;$('#now').textContent=`Finding “${s.t}”…`;
   const m=await audioFor(s);if(my!==tok)return;
   if(!m){stop();toast(m===undefined?'Could not reach Apple Music.':`No preview for “${s.t}”.`);return}
-  const start=await Promise.race([hookOf(s,m),new Promise(r=>setTimeout(()=>r(0),3000))]);if(my!==tok)return;
+  P.K=hookKey(s,m);
+  const start=full?0:await Promise.race([hookOf(s,m),new Promise(r=>setTimeout(()=>r(0),3000))]);if(my!==tok)return;
   au.src=m.u;const seek=()=>{try{au.currentTime=start}catch{}};if(au.readyState>=1)seek();else au.addEventListener('loadedmetadata',seek,{once:true});
   try{await au.play()}catch(e){if(my===tok){stop();toast('Tap ▶ again to play.')}return}
-  if(my!==tok)return;$('#now').textContent=`Now playing: ${s.t} · ${s.a}`;$('#pp').hidden=false;$('#pp').textContent='Pause';
-  const len=12000;const tick=()=>{if(my!==tok)return;const el=Math.max(0,(au.currentTime-start)*1000);const cc=document.querySelector(`.card[data-i="${i}"]`);if(cc)cc.querySelector('.prog i').style.width=Math.min(100,el/len*100)+'%';if(len-el<500)au.volume=Math.max(0,(len-el)/500);if(el>=len||au.ended){stop();return}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
+  if(my!==tok)return;$('#now').textContent=`Now playing: ${s.t} · ${s.a}`;$('#pp').hidden=false;$('#pp').textContent='Pause';$('#full').hidden=false;$('#setst').hidden=false;$('#full').textContent=full?'Play chorus':'Hear all 30 s';
+  const len=full?30000:12000;const tick=()=>{if(my!==tok)return;const el=Math.max(0,(au.currentTime-start)*1000);$('#tm').textContent=fmtT(au.currentTime);const cc=document.querySelector(`.card[data-i="${i}"]`);if(cc)cc.querySelector('.prog i').style.width=Math.min(100,el/len*100)+'%';if(len-el<500)au.volume=Math.max(0,(len-el)/500);if(el>=len||au.ended){stop();return}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
 }
+const fmtT=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function setStart(){if(!P||!P.K)return;const t=Math.max(0,Math.round((au.currentTime-0.4)*10)/10);STARTS[P.K]=t;store.set('sos-starts',STARTS);toast(`“${P.s.t}” will now start at ${fmtT(t)} in the game and here.`)}
 function pauseToggle(){if(!P)return;P.paused=!P.paused;if(P.paused)au.pause();else au.play().catch(()=>{});document.querySelector(`.card[data-i="${P.i}"]`)?.classList.toggle('paused',P.paused);$('#pp').textContent=P.paused?'Resume':'Pause'}
 function go(y){if(DATA[y]){Y=y;render();scrollTo({top:0})}}
 function step(d){const i=YEARS.indexOf(Y)+d;if(i>=0&&i<YEARS.length)go(YEARS[i])}
@@ -279,11 +285,11 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(b){if(b.classList.contains('pl')){e.stopPropagation();return play(+b.dataset.i)}
     if(b.classList.contains('cell'))return go(+b.dataset.y);
-    switch(b.id){case'prev':return step(-1);case'next':return step(1);case'nexty':return step(1);case'pp':return pauseToggle();
+    switch(b.id){case'prev':return step(-1);case'next':return step(1);case'nexty':return step(1);case'pp':return pauseToggle();case'full':return P&&play(P.i,!P.full);case'setst':return setStart();
       case'reset':case'reset2':F.q='';F.gen='';F.show='';F.minst=0;syncTools();$('#gen').value='';renderGrid();return;
       case'clear':if(picked(Y).length){CR[Y]=[];saveCR();render()}return;
-      case'exp':{const t=JSON.stringify(CR);navigator.clipboard?.writeText(t).then(()=>toast('Copied. Paste it on another device with “Paste picks”.')).catch(()=>dlg('Copy this text:',t));return}
-      case'imp':return dlg('Paste picks copied from another device:','',v=>{try{const o=JSON.parse(v);if(o&&typeof o==='object'){CR=o;saveCR();render();toast('Picks loaded.')}}catch{toast('That doesn\'t look like copied picks.')}});}
+      case'exp':{const t=JSON.stringify({...CR,_starts:STARTS});navigator.clipboard?.writeText(t).then(()=>toast('Copied. Paste it on another device with “Paste picks”.')).catch(()=>dlg('Copy this text:',t));return}
+      case'imp':return dlg('Paste picks copied from another device:','',v=>{try{const o=JSON.parse(v);if(o&&typeof o==='object'){if(o._starts){Object.assign(STARTS,o._starts);store.set('sos-starts',STARTS);delete o._starts}CR=o;saveCR();render();toast('Picks loaded.')}}catch{toast('That doesn\'t look like copied picks.')}});}
     return}
   const c=e.target.closest('.card');if(c)toggle(+c.dataset.i);
 });
@@ -297,7 +303,7 @@ $('#sort').addEventListener('change',e=>{F.sort=e.target.value;renderGrid()});
 $('#gen').addEventListener('change',e=>{F.gen=e.target.value;renderGrid()});
 $('#show').addEventListener('change',e=>{F.show=e.target.value;renderGrid()});
 $('#minst').addEventListener('change',e=>{F.minst=+e.target.value;renderGrid()});
-fetch('data/songs50.json?v=20261201-8',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+fetch('data/songs50.json?v=20261201-9',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR||(d.cv&&store.get('sos-crates-v','')!==d.cv)){CR={};for(const [y,ids] of Object.entries(d.seed||{}))CR[y]=ids.slice(0,10);saveCR();if(d.cv)store.set('sos-crates-v',d.cv)}
   else if(d.legacy){let ch=false;const moved=[],lost=[];const name=id=>{const s=(DATA[id.slice(0,4)]||[]).find(x=>x.id===id);return s?`${s.t} (${s.a})`:id};

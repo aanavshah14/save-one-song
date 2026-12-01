@@ -285,7 +285,9 @@ function findHook(ab){
   let snap=best,jump=-1;for(let f=Math.max(2,best-6);f<=Math.min(frames-1,best+4);f++){const j=rms[f]-rms[f-2];if(j>jump){jump=j;snap=f}}
   return Math.max(0,Math.round((snap*F/sr-0.15)*10)/10);
 }
-function hookOf(s,m){
+// clip starts set by ear in the song picker (song + track -> seconds) win over the automatic chorus finder
+const STARTS=(()=>{try{return JSON.parse(localStorage.getItem('sos-starts'))||{}}catch{return {}}})();
+function hookOf(s,m){{const K0=hookKey(s,m);if(K0 in STARTS)return Promise.resolve(STARTS[K0]);if(s.hs!=null)return Promise.resolve(s.hs)}
   const K=hookKey(s,m);
   if(K in hookCache)return Promise.resolve(hookCache[K]);
   if(hookBusy[K])return hookBusy[K];
