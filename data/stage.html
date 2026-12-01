@@ -139,30 +139,34 @@ const save=()=>store.set('sos-v2',{year:S.year,picks:S.picks,rev:S.rev,view:S.vi
 const savedCount=()=>YEARS.filter(y=>S.picks[y]>=0).length;
 
 // ---------- Apple previews (30s, ad-free), looked up at play time and remembered ----------
-const itCache=store.get('sos-it4',{});
+const itCache=store.get('sos-it5',{});
 const pending={};
 let q=Promise.resolve(),lastCall=0;
 function jsonp(url){return new Promise((res,rej)=>{const cb='sos'+Math.random().toString(36).slice(2);const s=document.createElement('script');let done=false;const fin=()=>{done=true;clearTimeout(tm);window[cb]=()=>{};s.remove()};const tm=setTimeout(()=>{if(!done){fin();rej(new Error('timeout'))}},9000);window[cb]=d=>{fin();res(d)};s.onerror=()=>{fin();rej(new Error('net'))};s.src=url+'&callback='+cb;document.head.appendChild(s)})}
 const songTitle=s=>s.t.split(/\s*\/\s*/)[0];
 const mainArtist=s=>s.a.split(/ ft\. | featuring | and | & |, | with | \/ |: |\(/i)[0].trim();
 function pickBest(s,results){
-  const prim=norm(mainArtist(s));
-  const base=norm(songTitle(s).replace(/\(.*?\)/g,''));
-  let best=null,bs=-99;
+  const prim=norm(mainArtist(s)),base=norm(songTitle(s).replace(/\(.*?\)/g,''));
+  const C=[];
   results.forEach((r,i)=>{
-    if(!r.previewUrl)return;
-    const an=norm(r.artistName),tn=norm(String(r.trackName).replace(/\(.*?\)|\[.*?\]/g,'')),cn=norm(r.collectionName||'');
-    let sc=-i*0.1;
-    const artistOk=prim&&(an.includes(prim)||prim.includes(an));
-    if(artistOk)sc+=4;
+    if(r.kind&&r.kind!=='song')return;
+    const an=norm(r.artistName),tn=norm(String(r.trackName).replace(/\(.*?\)|\[.*?\]/g,'')),cn=norm(r.collectionName||''),full=norm(r.trackName);
+    let sc=-i*0.05;const ok=prim&&(an.includes(prim)||prim.includes(an));if(ok)sc+=4;
     if(tn===base)sc+=3.5;else if(tn.startsWith(base)||base.startsWith(tn))sc+=2.5;else if(tn.includes(base))sc+=1;
-    if(/karaoke|tribute|instrumental|inthestyleof|cover|lullab|8bit|rerecorded|originallyperformed|made famous/.test(tn+cn+an))sc-=8;
-    if(/live|acoustic|demo|remix/.test(norm(r.trackName))&&!/live|acoustic|remix|mix/.test(norm(s.t)))sc-=2;
-    if(!artistOk&&tn!==base)sc-=3;
-    if(sc>bs){bs=sc;best=r}
+    if(/karaoke|tribute|instrumental|inthestyleof|cover|lullab|8bit|rerecorded|originallyperformed|madefamous/.test(full+cn+an))sc-=8;
+    if(/live|acoustic|demo|remix|sped|slowed/.test(full)&&!/live|acoustic|remix|mix/.test(norm(s.t)))sc-=2;
+    if(!ok&&tn!==base)sc-=3;
+    C.push({r,sc});
   });
-  if(!best||bs<3.4)return null;
-  return{u:best.previewUrl,art:(best.artworkUrl100||'').replace('100x100bb','600x600bb'),href:best.trackViewUrl||''};
+  const good=C.filter(c=>c.sc>=3.4);if(!good.length)return null;
+  // audio: the best match, preferring the explicit version over the clean edit
+  const aud=good.filter(c=>c.r.previewUrl).map(c=>({...c,a:c.sc+(c.r.trackExplicitness==='explicit'?0.6:c.r.trackExplicitness==='cleaned'?-1:0)})).sort((x,y)=>y.a-x.a)[0];
+  if(!aud)return null;
+  // artwork: the original album first, then the single, then a compilation
+  const kindOf=r=>{const n=String(r.collectionName||'');if(/ - (Single|EP)$/i.test(n))return 1;if(/various artists/i.test(r.collectionArtistName||'')||/greatest|best of|essential|collection|anthology|\bhits\b|now that|ultimate|platinum|definitive|number ones|#1|20th century|very best|gold|classics|playlist|love songs|soundtrack/i.test(n))return 2;return 0};
+  const top=Math.max(...good.map(c=>c.sc));
+  const art=good.filter(c=>c.sc>=top-1.5).sort((x,y)=>kindOf(x.r)-kindOf(y.r)||String(x.r.releaseDate).localeCompare(String(y.r.releaseDate)))[0].r;
+  return{u:aud.r.previewUrl,art:(art.artworkUrl100||'').replace('100x100bb','600x600bb'),href:aud.r.trackViewUrl||'',x:aud.r.trackExplicitness||''};
 }
 function look(s){
   if(s.k in itCache)return Promise.resolve(itCache[s.k]);
@@ -174,20 +178,35 @@ function look(s){
     for(let attempt=0;attempt<3&&!out;attempt++){
       const wait=lastCall+350-Date.now();if(wait>0)await new Promise(r=>setTimeout(r,wait));
       lastCall=Date.now();
-      try{const d=await jsonp(`https://itunes.apple.com/search?term=${term}&entity=song&limit=15&country=US`);out={v:pickBest(s,d.results||[])}}
+      try{const d=await jsonp(`https://itunes.apple.com/search?term=${term}&entity=song&limit=25&country=US`);out={v:pickBest(s,d.results||[])}}
       catch(e){await new Promise(r=>setTimeout(r,2500*(attempt+1)))}
     }
     delete pending[s.k];
     if(!out)return undefined;
-    itCache[s.k]=out.v;store.set('sos-it4',itCache);
+    itCache[s.k]=out.v;store.set('sos-it5',itCache);
     return out.v;
   });
   return pending[s.k];
 }
+// explicit audio: Apple's public catalogue only serves clean edits of explicit songs, so fetch the explicit version from Deezer
+const dzMem={};
+function dzjsonp(url){return new Promise((res,rej)=>{const cb='dz'+Math.random().toString(36).slice(2);const s=document.createElement('script');let done=false;const fin=()=>{done=true;clearTimeout(tm);window[cb]=()=>{};s.remove()};const tm=setTimeout(()=>{if(!done){fin();rej(new Error('timeout'))}},9000);window[cb]=d=>{fin();res(d)};s.onerror=()=>{fin();rej(new Error('net'))};s.src=url+'&output=jsonp&callback='+cb;document.head.appendChild(s)})}
+async function dzExplicit(s){
+  if(s.k in dzMem)return dzMem[s.k];
+  const prim=norm(mainArtist(s)),base=norm(songTitle(s).replace(/\(.*?\)/g,''));let u=null;
+  try{
+    const d=await dzjsonp('https://api.deezer.com/search?q='+encodeURIComponent(`artist:"${mainArtist(s)}" track:"${songTitle(s).replace(/\(.*?\)/g,'').trim()}"`)+'&limit=15');
+    const c=(d.data||[]).filter(r=>r.explicit_lyrics&&r.preview&&(norm(r.artist?.name).includes(prim)||prim.includes(norm(r.artist?.name)))&&norm(String(r.title).replace(/\(.*?\)|\[.*?\]/g,'')).startsWith(base)&&!/remix|live|acoustic|sped|slowed|instrumental/i.test(r.title+' '+(r.album?.title||'')));
+    if(c.length)u=c[0].preview;
+  }catch(e){}
+  return dzMem[s.k]=u;
+}
+async function audioFor(s){const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
+const hookKey=(s,m)=>s.k+(m&&m.dz?':e':'');
 
 // ---------- cover art: the single/album cover from the song's Wikipedia article (Apple artwork as a fallback) ----------
 const artCache=store.get('sos-art2',{});
-const cover=s=>artCache[s.k]||(itCache[s.k]&&itCache[s.k].art)||'';
+const cover=s=>(itCache[s.k]&&itCache[s.k].art)||artCache[s.k]||'';
 const chartLinks={},artBusy={};
 // key "chartYear-rankIndex" points at the song's row on a Billboard year-end list, whose title link is its Wikipedia article
 async function linksFor(cy){
@@ -223,7 +242,7 @@ function prefetch(y){
 }
 
 // ---------- hook finder: the loudest, busiest stretch of the 30-second preview (usually the chorus) ----------
-const hookCache=store.get('sos-hook',{}),hookBusy={};
+const hookCache=store.get('sos-hook2',{}),hookBusy={};
 function findHook(ab){
   const n=ab.numberOfChannels,sr=ab.sampleRate,len=ab.length,ch=[];for(let c=0;c<n;c++)ch.push(ab.getChannelData(c));
   const F=Math.floor(sr/4),frames=Math.floor(len/F),rms=[],hf=[];
@@ -235,14 +254,15 @@ function findHook(ab){
   return Math.max(0,Math.round((snap*F/sr-0.15)*10)/10);
 }
 function hookOf(s,m){
-  if(s.k in hookCache)return Promise.resolve(hookCache[s.k]);
-  if(hookBusy[s.k])return hookBusy[s.k];
-  return hookBusy[s.k]=(async()=>{
-    try{const buf=await (await fetch(m.u)).arrayBuffer();const ab=await new OfflineAudioContext(1,44100,44100).decodeAudioData(buf);const off=findHook(ab);hookCache[s.k]=off;store.set('sos-hook',hookCache);return off}
-    catch(e){return 0}finally{delete hookBusy[s.k]}
+  const K=hookKey(s,m);
+  if(K in hookCache)return Promise.resolve(hookCache[K]);
+  if(hookBusy[K])return hookBusy[K];
+  return hookBusy[K]=(async()=>{
+    try{const buf=await (await fetch(m.u)).arrayBuffer();const ab=await new OfflineAudioContext(1,44100,44100).decodeAudioData(buf);const off=findHook(ab);hookCache[K]=off;store.set('sos-hook2',hookCache);return off}
+    catch(e){return 0}finally{delete hookBusy[K]}
   })();
 }
-function prepareYear(y){(async()=>{for(const s of DATA[y]){const m=await look(s);if(S.year!==y)return;if(m)await hookOf(s,m)}})()}
+function prepareYear(y){(async()=>{for(const s of DATA[y]){const m=await audioFor(s);if(S.year!==y)return;if(m)await hookOf(s,m)}})()}
 
 // ---------- audio: two players so songs crossfade instead of cutting ----------
 const els=[$('#au'),$('#au2')];
@@ -278,9 +298,9 @@ function handOff(ms){
 // load the next unrevealed song into the idle player so it starts on cue
 async function preloadNext(el){
   const y=S.year,r=S.rev[y]||0;if(!AUTO||r>=10||(P&&P.el===el))return;
-  const s=DATA[y][r];const m=await look(s);if(!m||S.year!==y||(P&&P.el===el))return;
+  const s=DATA[y][r];const m=await audioFor(s);if(!m||S.year!==y||(P&&P.el===el))return;
   const off=await hookOf(s,m);if(S.year!==y||(P&&P.el===el))return;
-  if(el._for===s.k)return;el._for=s.k;el.src=m.u;el.preload='auto';
+  if(el._for===s.k&&el.src===m.u)return;el._for=s.k;el.src=m.u;el.preload='auto';
   const seek=()=>{try{el.currentTime=off}catch{}};if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});
   try{el.load()}catch{}
 }
@@ -295,13 +315,13 @@ async function play(i,secs,onEnd,xf){
   P={i,secs,y,onEnd,paused:false,el,handed:false};
   const card=cardOf(i);
   if(card){card.classList.add('play');const b=card.querySelector('.pl');if(b)b.innerHTML=STOP+' Stop'}
-  const m=await look(s);
+  const m=await audioFor(s);
   if(my!==tok||S.year!==y)return;
   if(!m){const cb=P.onEnd;stopAudio();toast(m===undefined?'Could not reach Apple Music. Check your connection.':`No preview for “${s.t}”.`);if(cb)setTimeout(cb,1500);return}
   const off=await Promise.race([hookOf(s,m),new Promise(r=>setTimeout(()=>r(null),2500))]);
   if(my!==tok)return;
   const start=off??0;
-  if(el._for!==s.k||!el.src){el._for=s.k;el.src=m.u}
+  if(el._for!==s.k||el.src!==m.u){el._for=s.k;el.src=m.u}
   const seek=()=>{if(Math.abs(el.currentTime-start)>0.3)try{el.currentTime=start}catch{}};
   if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});
   setVol(el,fadeMs?0:1);
@@ -363,7 +383,7 @@ function renderYear(){
   const y=S.year,r=S.rev[y]||0,final=r>=10;
   $('#app').innerHTML=`<section class="yearhead"><div class="yr">${y}</div><div class="phase">${final?`<b>Final round: 10-second listens</b><p>All ten are out of the crate. Play the longer clips (Space pauses), then save the one you can't live without.</p>`:`<b>First listen: ${r} of 10 revealed</b><p>Songs reveal themselves one at a time, each playing 5 seconds from its chorus. Click a song or press → to skip ahead, Space to pause. When all ten are out, the 10-second clips unlock.</p>`}</div></section>
   <div class="grid">${DATA[y].map((_,i)=>cardHTML(i)).join('')}</div>
-  <p class="note">Clips are Apple Music's 30-second previews. Covers come from each song's Wikipedia page.</p>`;
+  <p class="note">Clips are Apple Music's 30-second previews. Explicit versions where there's a choice. Covers are the original album art (the single's if the song wasn't on an album).</p>`;
   justRev=-1;
   renderBar();
 }
