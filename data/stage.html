@@ -122,7 +122,7 @@ button:disabled{opacity:.45;cursor:default}
 <div class="wrap">
   <header class="top">
     <div><h1><span class="logo" aria-hidden="true"></span>Save One Song</h1><p>One favourite per year, 1970 to 2026.</p></div>
-    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><a href="picker.html" style="color:var(--ink);font-weight:800;border:2px solid var(--ink);border-radius:10px;padding:8px 12px;text-decoration:none">Choose songs</a><div class="count" id="count"></div></div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><a href="picker.html" style="color:var(--ink);font-weight:800;border:2px solid #3a3a3a;border-radius:10px;padding:8px 12px;text-decoration:none">Choose songs</a><a href="trim.html" style="color:var(--ink);font-weight:800;border:2px solid #3a3a3a;border-radius:10px;padding:8px 12px;text-decoration:none">Trim clips</a><div class="count" id="count"></div></div>
   </header>
   <nav class="strip" id="strip" aria-label="Years"></nav>
   <div class="dec" id="dec" aria-hidden="true"></div>
@@ -142,7 +142,7 @@ const YEARS=Object.keys(ALL).map(Number);
 const DATA={},SIG={};
 for(const y of YEARS){const ids=[...new Set((CRATES[y]||[]).map(id=>ALL[y].findIndex(r=>r[3]===id)).filter(i=>i>=0))].slice(0,10);
   for(let i=0;ids.length<10&&i<ALL[y].length;i++)if(!ids.includes(i))ids.push(i);ids.sort((a,b)=>a-b);
-  SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k,id,di,ar,au,ax]=ALL[y][n];return{t,a,k,y,i,id,di,ar,au,ax}})}
+  SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k,id,di,ar,au,ax,hs,hl]=ALL[y][n];return{t,a,k,y,i,id,di,ar,au,ax,hs:hs===''||hs==null?null:+hs,hl:hl||null}})}
 // ---------- helpers ----------
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -287,6 +287,7 @@ function findHook(ab){
 }
 // clip starts set by ear in the song picker (song + track -> seconds) win over the automatic chorus finder
 const STARTS=(()=>{try{return JSON.parse(localStorage.getItem('sos-starts'))||{}}catch{return {}}})();
+const LENS=(()=>{try{return JSON.parse(localStorage.getItem('sos-lens'))||{}}catch{return {}}})(); // final-round clip length set on the trim page
 function hookOf(s,m){{const K0=hookKey(s,m);if(K0 in STARTS)return Promise.resolve(STARTS[K0]);if(s.hs!=null)return Promise.resolve(s.hs)}
   const K=hookKey(s,m);
   if(K in hookCache)return Promise.resolve(hookCache[K]);
@@ -356,6 +357,7 @@ async function play(i,secs,onEnd,xf){
   if(!m){const cb=P.onEnd;stopAudio();toast(m===undefined?'Could not reach Apple Music. Check your connection.':`No preview for “${s.t}”.`);if(cb)setTimeout(cb,1500);return}
   const off=await Promise.race([hookOf(s,m),new Promise(r=>setTimeout(()=>r(null),2500))]);
   if(my!==tok)return;
+  {const K=hookKey(s,m),L=LENS[K]||s.hl;if(secs>SONG&&L){secs=L;P.secs=L}}
   const start=Math.max(0,Math.min(off??0,29.6-secs));
   if(el._for!==s.k||el.src!==m.u){el._for=s.k;el.src=m.u}
   const seek=()=>{if(Math.abs(el.currentTime-start)>0.3)try{el.currentTime=start}catch{}};

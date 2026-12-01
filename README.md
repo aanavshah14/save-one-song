@@ -6,4 +6,6 @@ Pick your favourite song from every year, 1970–2026. Each year has a crate of 
 
 Clips are Apple Music's 30-second previews (no ads), starting at the chorus. Explicit versions where available (via Deezer when Apple only has the clean edit). Covers: the original album art, or the single's art if the song wasn't on an album.
 
-Data: `data/songs50.json`. Rebuild the game with `cd data && python3 build.py && mv index.html ..`.
+**Trim clips** (`trim.html`) shows every song's 30-second preview as a waveform; drag the window to choose the part the game plays.
+
+Data: `data/songs50.json`. Rebuild with `cd data && python3 build.py && mv index.html trim.html ..`.

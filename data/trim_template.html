@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save One Song · Trim clips</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap">
+<style>
+/* Trim room of the vinyl shop: each song's 30-second preview as a waveform; drag the red window onto the part you want */
+:root{color-scheme:dark;--bg:#0a0a0a;--ink:#f1ead9;--card:#151515;--line:#2b2b2b;--acc:#ff5a3c;--mute:#a59f93}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background-color:var(--bg);background-image:repeating-radial-gradient(circle at 88% -12%,rgba(255,255,255,.028) 0 1px,transparent 1px 5px),radial-gradient(circle at 88% -12%,#1b1b1b 0,#0f0f0f 38%,var(--bg) 70%);background-attachment:fixed;color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;padding-bottom:60px;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+h1,.yr{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;margin:0;line-height:1}
+nav.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:18px;flex-wrap:wrap}
+nav.top h1{font-size:clamp(22px,3vw,30px);display:flex;align-items:center;gap:10px}
+.logo{width:1.05em;aspect-ratio:1;border-radius:50%;flex:none;background:radial-gradient(circle,#000 0 7%,var(--acc) 8% 30%,#111 31% 33%,transparent 34%),repeating-radial-gradient(circle,#161616 0 2px,#0c0c0c 2px 4px);box-shadow:0 0 0 2px #2b2b2b;animation:spin 6s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+nav.top a{color:var(--ink);font-weight:800;text-decoration:none;border:2px solid #3a3a3a;border-radius:10px;padding:8px 12px;background:var(--card);display:inline-block}
+nav.top a.on{background:var(--ink);color:var(--bg)}
+.intro{color:var(--mute);margin:10px 0 0;max-width:75ch}
+button,select{font:inherit;color:inherit;min-height:40px;border-radius:10px;border:2px solid #3a3a3a;background:var(--card);padding:5px 12px;font-weight:800;cursor:pointer}
+button:hover,select:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.yearrow{display:flex;align-items:center;gap:10px;margin:16px 0 6px;flex-wrap:wrap}
+.yr{font-size:clamp(56px,9vw,96px);letter-spacing:-.04em}
+.strip{display:grid;grid-template-columns:repeat(57,minmax(0,1fr));gap:2px;margin:6px 0 0}
+.cell{height:18px;border:1.5px solid #4a4a4a;border-radius:3px;background:transparent;padding:0;min-height:0}
+.cell.part{background:repeating-linear-gradient(45deg,transparent 0 3px,var(--ink) 3px 4px)}
+.cell.done{background:var(--ink)}.cell.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.dec{display:grid;grid-template-columns:repeat(57,minmax(0,1fr));font-size:13px;color:var(--mute);font-weight:600}.dec span{white-space:nowrap}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.tools .sp{flex:1}
+.count{font-weight:800}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;background:linear-gradient(#191919,#121212);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}
+.row.playing{border-color:var(--acc)}
+.cv{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#222;box-shadow:0 0 0 3px #000}
+.head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.head b{font-weight:800}.head span{color:var(--mute)}
+.state{font-size:13px;font-weight:800;color:var(--mute)}.state.custom{color:var(--acc)}
+.wave{position:relative;margin:8px 0 6px;height:72px;border-radius:8px;background:#0d0d0d;border:1px solid var(--line);cursor:pointer;touch-action:none;user-select:none}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%}
+.win{position:absolute;top:0;bottom:0;border:2px solid var(--acc);background:rgba(255,90,60,.18);border-radius:6px;cursor:grab}
+.win::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--rev,33%);background:rgba(255,90,60,.22);border-right:1px dashed rgba(255,255,255,.5)}
+.win:active{cursor:grabbing}
+.ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);pointer-events:none;display:none}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:14px}
+.ctl .t{font-variant-numeric:tabular-nums;font-weight:800}
+.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px}
+.toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;background:var(--acc);color:#fff;font-weight:800;padding:10px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw;text-align:center}.toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:min(560px,92vw)}
+dialog textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border:2px solid #3a3a3a;border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}
+.note{font-size:14px;color:var(--mute);max-width:80ch}
+@media(max-width:560px){.row{grid-template-columns:44px minmax(0,1fr)}.cv{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top"><h1><span class="logo" aria-hidden="true"></span>Save One Song</h1><div><a href="./">Play</a> <a href="picker.html">Choose songs</a> <a class="on" href="trim.html">Trim clips</a></div></nav>
+  <p class="intro">Each song's full 30-second preview is drawn as a waveform. Click anywhere on it to start the clip there, or drag the red window. Pick how long the clip is (8 to 15 seconds); the darker first part is the 5 seconds you hear while songs are being revealed, and the whole window plays in the final round. Your trims save on this device and the game uses them straight away.</p>
+  <div class="yearrow"><button id="prev" aria-label="Previous year">‹</button><div class="yr" id="yr"></div><button id="next" aria-label="Next year">›</button><select id="pick" aria-label="Jump to year"></select></div>
+  <div class="strip" id="strip"></div><div class="dec" id="dec" aria-hidden="true"></div>
+  <div class="tools"><span class="count" id="count"></span><span class="sp"></span><select id="scope" aria-label="Which songs"><option value="crate">My 10 for this year</option><option value="all">All 50 songs</option></select><button id="stop">Stop</button><button id="exp">Copy my trims</button><button id="imp">Paste trims</button></div>
+  <div id="list"></div>
+  <p class="note">Trims are tied to the exact recording the site plays, so they stay put. Press “Copy my trims” and send the text to have them built into the site for every device.</p>
+</div>
+<dialog id="dlg"><p id="dlgMsg"></p><textarea id="dlgTxt"></textarea><div style="display:flex;gap:8px;justify-content:end;margin-top:10px"><button id="dlgOk">Done</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<audio id="au" preload="auto" crossorigin="anonymous"></audio>
+<script>
+{
+/*HELPERS*/
+
+
+const REV=5,DUR=30;
+const fmtT=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor((t*10)%10);
+let scope=store.get('sos-trim-scope','crate');
+const crateOf=y=>{const ids=(CR&&CR[y])||[];return ids.map(id=>(DATA[y]||[]).find(s=>s.id===id)).filter(Boolean)};
+const list=()=>scope==='all'?(DATA[Y]||[]):crateOf(Y);
+const ROW={}; // song id -> {s,m,K,peaks,dur,start,len,el}
+function trimmedCount(y){const L=scope==='all'?(DATA[y]||[]):crateOf(y);return L.filter(s=>Object.keys(STARTS).some(k=>k.startsWith(s.k+':'))).length}
+function renderStrip(){
+  $('#strip').innerHTML=YEARS.map(y=>{const n=trimmedCount(y),tot=scope==='all'?(DATA[y]||[]).length:crateOf(y).length;return`<button class="cell${n&&n>=tot?' done':n?' part':''}${y===Y?' cur':''}" data-y="${y}" title="${y}: ${n} trimmed" aria-label="${y}: ${n} of ${tot} trimmed"></button>`}).join('');
+  $('#dec').innerHTML=YEARS.map(y=>`<span>${y%10===0?"'"+String(y).slice(2):''}</span>`).join('');
+}
+function rowHTML(s){const img=artURL(s.ar);return`<article class="row" data-id="${esc(s.id)}">
+  ${img?`<img class="cv" src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="cv"></div>'}
+  <div><div class="head"><div><b>${esc(s.t)}</b> <span>${esc(s.a)}</span></div><span class="state">Loading…</span></div>
+  <div class="wave" tabindex="0" aria-label="Waveform of the 30-second preview of ${esc(s.t)}. Left and right arrows move the clip."><canvas></canvas><div class="load">Loading preview…</div><div class="win" hidden></div><div class="ph"></div></div>
+  <div class="ticks"><span>0:00</span><span>0:05</span><span>0:10</span><span>0:15</span><span>0:20</span><span>0:25</span><span>0:30</span></div>
+  <div class="ctl"><button class="go" data-a="play" disabled>▶ Play clip</button><span>Starts at <span class="t st">–</span></span>
+   <label>Length <select data-a="len">${[8,9,10,11,12,13,14,15].map(n=>`<option value="${n}">${n} s</option>`).join('')}</select></label>
+   <button data-a="back">◀ 0.5 s</button><button data-a="fwd">0.5 s ▶</button><button data-a="auto">Use automatic</button></div></div></article>`}
+function render(){
+  stopAudio();$('#yr').textContent=Y;$('#pick').value=Y;store.set('sos-trim-year',Y);$('#scope').value=scope;
+  const L=list();$('#list').innerHTML=L.length?L.map(rowHTML).join(''):'<p class="note">No songs picked for this year yet. Switch to “All 50 songs” or pick songs on the Choose songs page.</p>';
+  renderStrip();updCount();
+  obs.disconnect();document.querySelectorAll('.row').forEach(r=>obs.observe(r));
+}
+function updCount(){const L=list();const n=L.filter(s=>{const r=ROW[s.id];return r&&r.K&&r.K in STARTS}).length;$('#count').textContent=`${L.length} songs · ${n} trimmed by you`}
+const obs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){obs.unobserve(e.target);loadRow(e.target)}},{rootMargin:'300px'});
+async function loadRow(el){
+  const id=el.dataset.id,s=(DATA[Y]||[]).find(x=>x.id===id);if(!s)return;
+  const m=await audioFor(s);
+  if(!m){el.querySelector('.load').textContent='No preview found for this song.';el.querySelector('.state').textContent='No preview';return}
+  const K=hookKey(s,m);let peaks=null,dur=DUR;
+  try{const buf=await (await fetch(m.u)).arrayBuffer();const ab=await new OfflineAudioContext(1,44100,44100).decodeAudioData(buf);dur=ab.duration;
+    const ch=ab.getChannelData(0),N=600,step=Math.floor(ch.length/N);peaks=[];for(let i=0;i<N;i++){let mx=0;for(let j=i*step;j<(i+1)*step;j+=4){const v=Math.abs(ch[j]);if(v>mx)mx=v}peaks.push(mx)}
+    if(!(K in hookCache)){hookCache[K]=findHook(ab);store.set('sos-hook3',hookCache)}
+  }catch(e){}
+  const auto=K in hookCache?hookCache[K]:(s.hs??0);
+  const r=ROW[id]={s,m,K,peaks,dur,auto,el,len:LENS[K]||15,start:K in STARTS?STARTS[K]:(s.hs??auto)};
+  r.start=Math.max(0,Math.min(r.start,dur-r.len));
+  el.querySelector('.load').remove();el.querySelector('.win').hidden=false;el.querySelector('[data-a=play]').disabled=false;
+  el.querySelector('[data-a=len]').value=String(r.len);
+  draw(r);place(r);updCount();
+}
+function draw(r){const c=r.el.querySelector('canvas'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+  if(!r.peaks)return;const mx=Math.max(...r.peaks)||1;g.fillStyle='#8f897d';const bw=w/r.peaks.length;
+  r.peaks.forEach((p,i)=>{const v=p/mx*(h/2-4);g.fillRect(i*bw,h/2-v,Math.max(1,bw-0.5),v*2||1)})}
+function place(r){const win=r.el.querySelector('.win');win.style.left=(r.start/r.dur*100)+'%';win.style.width=(r.len/r.dur*100)+'%';win.style.setProperty('--rev',(REV/r.len*100)+'%');
+  r.el.querySelector('.st').textContent=fmtT(r.start);
+  const st=r.el.querySelector('.state'),custom=r.K in STARTS;st.textContent=custom?'Trimmed by you':(r.s.hs!=null?'Set for you':'Automatic');st.classList.toggle('custom',custom)}
+function setStart(r,t,play){r.start=Math.round(Math.max(0,Math.min(t,r.dur-r.len))*10)/10;STARTS[r.K]=r.start;store.set('sos-starts',STARTS);place(r);updCount();renderStrip();if(play)playRow(r)}
+// audio
+const au=$('#au');let cur=null,raf=0,tok=0;
+function stopAudio(){tok++;cancelAnimationFrame(raf);try{au.pause()}catch{}if(cur){cur.el.classList.remove('playing');cur.el.querySelector('.ph').style.display='none';cur.el.querySelector('[data-a=play]').textContent='▶ Play clip'}cur=null}
+async function playRow(r){stopAudio();const my=++tok;cur=r;r.el.classList.add('playing');r.el.querySelector('[data-a=play]').textContent='■ Stop';
+  if(au.src!==r.m.u)au.src=r.m.u;const go=()=>{try{au.currentTime=r.start}catch{}};if(au.readyState>=1)go();else await new Promise(ok=>au.addEventListener('loadedmetadata',()=>{go();ok()},{once:true}));
+  au.volume=1;try{await au.play()}catch(e){if(my===tok){stopAudio();toast('Tap play again.')}return}
+  const ph=r.el.querySelector('.ph');ph.style.display='block';
+  const tick=()=>{if(my!==tok)return;const t=au.currentTime;ph.style.left=(t/r.dur*100)+'%';if(t>=r.start+r.len||au.ended){stopAudio();return}if(r.start+r.len-t<0.4)au.volume=Math.max(0,(r.start+r.len-t)/0.4);raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
+// pointer: click to start there, drag the window to move it
+let drag=null;
+document.addEventListener('pointerdown',e=>{const wave=e.target.closest('.wave');if(!wave)return;const r=ROW[wave.closest('.row').dataset.id];if(!r||!r.peaks&&!r.m)return;
+  const box=wave.getBoundingClientRect(),t=(e.clientX-box.left)/box.width*r.dur;
+  if(e.target.classList.contains('win'))drag={r,box,off:t-r.start,moved:false};else{setStart(r,t,true);return}
+  wave.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!drag)return;const {r,box,off}=drag;const t=(e.clientX-box.left)/box.width*r.dur-off;drag.moved=true;r.start=Math.max(0,Math.min(t,r.dur-r.len));place(r)});
+document.addEventListener('pointerup',()=>{if(!drag)return;const {r,moved}=drag;drag=null;if(moved)setStart(r,r.start,true);else playRow(r)});
+document.addEventListener('keydown',e=>{const wave=e.target.closest&&e.target.closest('.wave');
+  if(wave&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();const r=ROW[wave.closest('.row').dataset.id];if(r)setStart(r,r.start+(e.key==='ArrowLeft'?-0.5:0.5),true);return}
+  if(e.key===' '&&!e.target.closest('button,select,textarea')){e.preventDefault();if(cur)stopAudio()}});
+document.addEventListener('change',e=>{if(e.target.dataset.a==='len'){const r=ROW[e.target.closest('.row').dataset.id];if(!r)return;r.len=+e.target.value;LENS[r.K]=r.len;store.set('sos-lens',LENS);setStart(r,r.start,true)}
+  if(e.target.id==='pick'){Y=+e.target.value;render();scrollTo({top:0})}
+  if(e.target.id==='scope'){scope=e.target.value;store.set('sos-trim-scope',scope);render()}});
+function dlg(msg,txt,onOk){$('#dlgMsg').textContent=msg;$('#dlgTxt').value=txt;$('#dlg').showModal();$('#dlgOk').onclick=()=>{onOk&&onOk($('#dlgTxt').value);$('#dlg').close()}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('cell')){Y=+b.dataset.y;render();return}
+  const a=b.dataset.a,row=b.closest('.row'),r=row&&ROW[row.dataset.id];
+  if(a==='play'&&r)return cur===r?stopAudio():playRow(r);
+  if(a==='back'&&r)return setStart(r,r.start-0.5,true);
+  if(a==='fwd'&&r)return setStart(r,r.start+0.5,true);
+  if(a==='auto'&&r){delete STARTS[r.K];delete LENS[r.K];store.set('sos-starts',STARTS);store.set('sos-lens',LENS);r.len=15;row.querySelector('[data-a=len]').value='15';r.start=Math.max(0,Math.min(r.s.hs??r.auto,r.dur-r.len));place(r);updCount();renderStrip();return playRow(r)}
+  const i=YEARS.indexOf(Y);
+  switch(b.id){case'prev':if(i>0){Y=YEARS[i-1];render()}return;case'next':if(i<YEARS.length-1){Y=YEARS[i+1];render()}return;case'stop':return stopAudio();
+    case'exp':{const t=JSON.stringify({starts:STARTS,lens:LENS});navigator.clipboard?.writeText(t).then(()=>toast('Copied. Paste it in the chat to make your trims permanent.')).catch(()=>dlg('Copy this text:',t));return}
+    case'imp':return dlg('Paste trims copied from another device:','',v=>{try{const o=JSON.parse(v);Object.assign(STARTS,o.starts||{});Object.assign(LENS,o.lens||{});store.set('sos-starts',STARTS);store.set('sos-lens',LENS);render();toast('Trims loaded.')}catch{toast('That doesn\'t look like copied trims.')}})}});
+addEventListener('resize',()=>Object.values(ROW).forEach(r=>{if(r.el.isConnected)draw(r)}));
+fetch('data/songs50.json?v=/*DV*/',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+  DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
+  if(!CR||(d.cv&&store.get('sos-crates-v','')!==d.cv)){CR=d.seed||{}}
+  if(!DATA[Y])Y=YEARS[0];$('#pick').innerHTML=YEARS.map(y=>`<option>${y}</option>`).join('');render();
+}).catch(()=>{$('#list').innerHTML='<p>Could not load the song list.</p>'});
+}
+</script>
+</body>
+</html>

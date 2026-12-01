@@ -78,7 +78,7 @@ dialog textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace
 </head>
 <body>
 <div class="wrap">
-  <nav class="top"><h1><span class="logo" aria-hidden="true"></span>Save One Song</h1><div><a href="./">Play</a> <a class="on" href="picker.html">Choose songs</a></div></nav>
+  <nav class="top"><h1><span class="logo" aria-hidden="true"></span>Save One Song</h1><div><a href="./">Play</a> <a class="on" href="picker.html">Choose songs</a> <a href="trim.html">Trim clips</a></div></nav>
   <p class="intro">Each year shows 50 songs released that year. Every year's 15 most-streamed songs on Spotify are always in; the rest are ranked 70% on all-time Spotify streams and 30% on Billboard's year-end Hot 100. Tap a record to put it in that year's crate (10 per year). The ▶ button plays its chorus right here, and Space pauses. Your picks save on this device and the game uses them automatically.</p>
   <div class="yearrow"><button id="prev" aria-label="Previous year">‹</button><div class="yr" id="yr"></div><button id="next" aria-label="Next year">›</button><select id="pick" aria-label="Jump to year"></select></div>
   <div class="strip" id="strip"></div><div class="dec" id="dec" aria-hidden="true"></div>
@@ -192,6 +192,7 @@ function findHook(ab){const n=ab.numberOfChannels,sr=ab.sampleRate,len=ab.length
   return Math.max(0,Math.round((snap*F/sr-0.15)*10)/10)}
 // clip starts set by ear in the song picker (song + track -> seconds) win over the automatic chorus finder
 const STARTS=(()=>{try{return JSON.parse(localStorage.getItem('sos-starts'))||{}}catch{return {}}})();
+const LENS=(()=>{try{return JSON.parse(localStorage.getItem('sos-lens'))||{}}catch{return {}}})();
 function hookOf(s,m){{const K0=hookKey(s,m);if(K0 in STARTS)return Promise.resolve(STARTS[K0]);if(s.hs!=null)return Promise.resolve(s.hs)}const K=hookKey(s,m);if(K in hookCache)return Promise.resolve(hookCache[K]);if(hookBusy[K])return hookBusy[K];
   return hookBusy[K]=(async()=>{try{const buf=await (await fetch(m.u)).arrayBuffer();const ab=await new OfflineAudioContext(1,44100,44100).decodeAudioData(buf);const off=findHook(ab);hookCache[K]=off;store.set('sos-hook3',hookCache);return off}catch(e){return 0}finally{delete hookBusy[K]}})()}
 
@@ -273,7 +274,7 @@ async function play(i,full){
   au.src=m.u;const seek=()=>{try{au.currentTime=start}catch{}};if(au.readyState>=1)seek();else au.addEventListener('loadedmetadata',seek,{once:true});
   try{await au.play()}catch(e){if(my===tok){stop();toast('Tap ▶ again to play.')}return}
   if(my!==tok)return;$('#now').textContent=`Now playing: ${s.t} · ${s.a}`;$('#pp').hidden=false;$('#pp').textContent='Pause';$('#full').hidden=false;$('#setst').hidden=false;$('#full').textContent=full?'Play chorus':'Hear all 30 s';
-  const len=full?30000:12000;const tick=()=>{if(my!==tok)return;const el=Math.max(0,(au.currentTime-start)*1000);$('#tm').textContent=fmtT(au.currentTime);const cc=document.querySelector(`.card[data-i="${i}"]`);if(cc)cc.querySelector('.prog i').style.width=Math.min(100,el/len*100)+'%';if(len-el<500)au.volume=Math.max(0,(len-el)/500);if(el>=len||au.ended){stop();return}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
+  const len=full?30000:(LENS[P.K]||s.hl||12)*1000;const tick=()=>{if(my!==tok)return;const el=Math.max(0,(au.currentTime-start)*1000);$('#tm').textContent=fmtT(au.currentTime);const cc=document.querySelector(`.card[data-i="${i}"]`);if(cc)cc.querySelector('.prog i').style.width=Math.min(100,el/len*100)+'%';if(len-el<500)au.volume=Math.max(0,(len-el)/500);if(el>=len||au.ended){stop();return}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
 }
 const fmtT=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function setStart(){if(!P||!P.K)return;const t=Math.max(0,Math.round((au.currentTime-0.4)*10)/10);STARTS[P.K]=t;store.set('sos-starts',STARTS);toast(`“${P.s.t}” will now start at ${fmtT(t)} in the game and here.`)}

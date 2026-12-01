@@ -11,8 +11,8 @@ import json
 d = json.load(open('songs50.json', encoding='utf-8'))
 def row(s):
     r = [s['t'], s['a'], s['k'], s['id']]
-    extra = [s.get('di') or 0, s.get('ar') or '', s.get('au') or '', s.get('ax') or '']
-    while extra and not extra[-1]: extra.pop()
+    extra = [s.get('di') or 0, s.get('ar') or '', s.get('au') or '', s.get('ax') or '', s.get('hs', ''), s.get('hl') or '']
+    while extra and extra[-1] in ('', 0, None): extra.pop()
     return r + extra
 allv = {y: [row(s) for s in lst] for y, lst in d['years'].items()}
 h = open('stage.html', encoding='utf-8').read()
@@ -21,3 +21,14 @@ h = h.replace('/*SEED*/{}', json.dumps(d.get('seed', {}), separators=(',', ':'))
 h = h.replace("/*CV*/''", json.dumps(d.get('cv', '')))
 open('index.html', 'w', encoding='utf-8').write(h)
 print('years', len(allv), 'songs', sum(len(v) for v in allv.values()), 'seeded years', len(d.get('seed', {})))
+
+# trim.html: the clip trimmer shares the picker's audio code
+import re
+p = open('../picker.html', encoding='utf-8').read().split('\n')
+a = next(i for i, l in enumerate(p) if l.startswith('const $=s=>'))
+z = next(i for i, l in enumerate(p) if l.startswith('// render'))
+helpers = '\n'.join(p[a:z]).replace("store.get('sos-pick-year',1970)", "store.get('sos-trim-year',store.get('sos-pick-year',1970))")
+dv = re.search(r"songs50\.json\?v=([^'\"]+)'", '\n'.join(p)).group(1)
+t = open('trim_template.html', encoding='utf-8').read().replace('/*HELPERS*/', helpers).replace('/*DV*/', dv)
+open('trim.html', 'w', encoding='utf-8').write(t)
+print('trim.html written')
