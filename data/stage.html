@@ -196,11 +196,12 @@ function pickBest(s,results){
   const art=good.filter(c=>c.sc>=top-1.5).sort((x,y)=>kindOf(x.r)-kindOf(y.r)||String(x.r.releaseDate).localeCompare(String(y.r.releaseDate)))[0].r;
   return{u:aud.r.previewUrl,art:(art.artworkUrl100||'').replace('100x100bb','600x600bb'),href:aud.r.trackViewUrl||'',x:aud.r.trackExplicitness||''};
 }
-const FIX={'2005-6':1161539476}; // hand-checked Apple track ids (song key -> trackId): Green Day, Boulevard of Broken Dreams (American Idiot)
+const FIX={'2005-6':1161539476,'s1974-freebird':1440838661}; // hand-checked Apple track ids (song key -> trackId): Green Day, Boulevard of Broken Dreams (American Idiot)
 async function itq(url){for(let a=0;a<3;a++){const w=lastCall+350-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastCall=Date.now();try{return await jsonp(url)}catch(e){await new Promise(r=>setTimeout(r,2500*(a+1)))}}throw new Error('net')}
 function look(s){
-  if(s.k in itCache)return Promise.resolve(itCache[s.k]);if(pending[s.k])return pending[s.k];
-  return pending[s.k]=q=q.then(async()=>{if(s.k in itCache)return itCache[s.k];
+  const ck=FIX[s.k]?s.k+':a'+FIX[s.k]:s.k; // a hand-picked track gets its own cache entry
+  if(ck in itCache)return Promise.resolve(itCache[ck]);if(pending[ck])return pending[ck];
+  return pending[ck]=q=q.then(async()=>{if(ck in itCache)return itCache[ck];
     let v=null;
     try{
       if(FIX[s.k]){const d=await itq(`https://itunes.apple.com/lookup?id=${FIX[s.k]}&country=US`);const r=(d.results||[])[0];if(r&&r.previewUrl)v={u:r.previewUrl,art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),href:r.trackViewUrl||'',x:r.trackExplicitness||''}}
@@ -209,8 +210,8 @@ function look(s){
       // the search only turned up other people's versions: look through the artist's own catalogue
       if(!v){const a=await itq(`https://itunes.apple.com/search?term=${encodeURIComponent(mainArtist(s))}&entity=musicArtist&limit=2&country=US`);
         for(const ar of (a.results||[]).slice(0,2)){const d=await itq(`https://itunes.apple.com/lookup?id=${ar.artistId}&entity=song&limit=200&country=US`);v=pickBest(s,(d.results||[]).filter(r=>r.wrapperType==='track'));if(v)break}}
-    }catch(e){delete pending[s.k];return undefined}
-    delete pending[s.k];itCache[s.k]=v;store.set('sos-it6',itCache);return v});
+    }catch(e){delete pending[ck];return undefined}
+    delete pending[ck];itCache[ck]=v;store.set('sos-it6',itCache);return v});
 }
 // explicit audio: Apple's public catalogue only serves clean edits of explicit songs, so fetch the explicit version from Deezer
 const dzMem={};
@@ -234,7 +235,7 @@ async function audioFor(s){
   if(s.di){const d=await dzTrack(s.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
   if(s.au){const m={u:s.au,art:artURL(s.ar),href:'',x:s.ax||''};if(m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
   const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
-const hookKey=(s,m)=>s.k+(s.di?':d'+s.di:m&&m.dz?':e':'');
+const hookKey=(s,m)=>s.k+(s.di?':d'+s.di:FIX[s.k]?':a'+FIX[s.k]:m&&m.dz?':e':'');
 
 // ---------- cover art: the single/album cover from the song's Wikipedia article (Apple artwork as a fallback) ----------
 const artCache=store.get('sos-art2',{});
