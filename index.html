@@ -56,6 +56,8 @@ button:disabled{opacity:.45;cursor:default}
 .back span{font-family:"Archivo Black";font-size:clamp(22px,3vw,34px);text-shadow:2px 2px 0 var(--ink);translate:0 -62%}
 .ph{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:#bbb;font-size:13px;text-align:center;padding:22%;background:radial-gradient(circle,#555 0 33%,#1c1c1c 34%)}
 .card.play .disc{animation:spin 1.8s linear infinite}
+.card.paused .disc{animation-play-state:paused}
+.card.play{cursor:pointer}
 @keyframes spin{from{rotate:0deg}to{rotate:360deg}}
 .card.flip .disc{animation:drop .6s cubic-bezier(.3,1.4,.5,1)}
 @keyframes drop{from{transform:scale(.6) rotate(-140deg);opacity:0}to{transform:none;opacity:1}}
@@ -217,45 +219,81 @@ const ytSearch=s=>'https://www.youtube.com/results?search_query='+encodeURICompo
 function prefetch(y){
   loadArt(y);
   DATA[y].forEach(s=>{if(!(s.k in itCache))look(s).then(()=>{if(S.view==='year'&&S.year===y)renderCard(s.i)})});
+  prepareYear(y);
 }
+
+// ---------- hook finder: the loudest, busiest stretch of the 30-second preview (usually the chorus) ----------
+const hookCache=store.get('sos-hook',{}),hookBusy={};
+function findHook(ab){
+  const n=ab.numberOfChannels,sr=ab.sampleRate,len=ab.length,ch=[];for(let c=0;c<n;c++)ch.push(ab.getChannelData(c));
+  const F=Math.floor(sr/4),frames=Math.floor(len/F),rms=[],hf=[];
+  for(let f=0;f<frames;f++){let a=0,b=0,prev=0;for(let j=f*F;j<(f+1)*F;j+=2){let x=0;for(let c=0;c<n;c++)x+=ch[c][j];x/=n;a+=x*x;const d=x-prev;b+=d*d;prev=x}rms.push(Math.sqrt(a/(F/2)));hf.push(Math.sqrt(b/(F/2)))}
+  const mr=Math.max(...rms)||1,mh=Math.max(...hf)||1,sc=rms.map((r,i)=>r/mr+0.6*hf[i]/mh);
+  const W=32,last=Math.max(0,Math.min(frames-W,frames-40));let best=0,bv=-1;
+  for(let s=2;s<=last;s++){let v=0;for(let k=s;k<s+W;k++)v+=sc[k];if(v>bv){bv=v;best=s}}
+  let snap=best,jump=-1;for(let f=Math.max(2,best-6);f<=Math.min(frames-1,best+4);f++){const j=rms[f]-rms[f-2];if(j>jump){jump=j;snap=f}}
+  return Math.max(0,Math.round((snap*F/sr-0.15)*10)/10);
+}
+function hookOf(s,m){
+  if(s.k in hookCache)return Promise.resolve(hookCache[s.k]);
+  if(hookBusy[s.k])return hookBusy[s.k];
+  return hookBusy[s.k]=(async()=>{
+    try{const buf=await (await fetch(m.u)).arrayBuffer();const ab=await new OfflineAudioContext(1,44100,44100).decodeAudioData(buf);const off=findHook(ab);hookCache[s.k]=off;store.set('sos-hook',hookCache);return off}
+    catch(e){return 0}finally{delete hookBusy[s.k]}
+  })();
+}
+function prepareYear(y){(async()=>{for(const s of DATA[y]){const m=await look(s);if(S.year!==y)return;if(m)await hookOf(s,m)}})()}
 
 // ---------- audio ----------
 const au=$('#au');
-let P=null,raf=0,tok=0;
+let P=null,raf=0,tok=0,AUTO=null;
+function cardOf(i){return document.querySelector(`.card[data-i="${i}"]`)}
 function stopAudio(){
   tok++;cancelAnimationFrame(raf);
-  if(P){const c=document.querySelector(`.card[data-i="${P.i}"]`);if(c){c.classList.remove('play');const pr=c.querySelector('.prog');if(pr)pr.style.width='0';const b=c.querySelector('.pl');if(b)b.innerHTML=PLAY+' '+P.secs+'s'}}
+  if(P){const c=cardOf(P.i);if(c){c.classList.remove('play','paused');const pr=c.querySelector('.prog');if(pr)pr.style.width='0';const b=c.querySelector('.pl');if(b)b.innerHTML=PLAY+' '+P.secs+'s'}}
   P=null;try{au.pause()}catch{}au.volume=1;
 }
-async function play(i,secs){
+async function play(i,secs,onEnd){
   const y=S.year,s=DATA[y][i];
-  if(P&&P.i===i){stopAudio();return}
+  if(P&&P.i===i&&!onEnd){stopAudio();renderBar();return}
   stopAudio();
   const my=++tok;
-  P={i,secs,y};
-  const card=document.querySelector(`.card[data-i="${i}"]`);
+  P={i,secs,y,onEnd,paused:false};
+  const card=cardOf(i);
   if(card){card.classList.add('play');const b=card.querySelector('.pl');if(b)b.innerHTML=STOP+' Stop'}
   const m=await look(s);
   if(my!==tok||S.year!==y)return;
-  if(m===undefined){stopAudio();toast('Could not reach Apple Music. Check your connection and try again.');return}
-  if(!m){stopAudio();toast('No preview for this one. Try its YouTube link.');return}
-  if(au.src!==m.u)au.src=m.u;
-  try{au.currentTime=0}catch{}
-  au.volume=1;
-  try{await au.play()}catch(e){if(my===tok){stopAudio();toast('Tap play again to start the clip.')}return}
+  if(!m){const cb=P.onEnd;stopAudio();toast(m===undefined?'Could not reach Apple Music. Check your connection.':`No preview for “${s.t}”.`);if(cb)setTimeout(cb,1500);return}
+  const off=await Promise.race([hookOf(s,m),new Promise(r=>setTimeout(()=>r(null),2500))]);
   if(my!==tok)return;
-  const t0=performance.now(),len=secs*1000;
+  const start=off??0;
+  if(au.src!==m.u)au.src=m.u;
+  const seek=()=>{try{au.currentTime=start}catch{}};
+  if(au.readyState>=1)seek();else au.addEventListener('loadedmetadata',seek,{once:true});
+  au.volume=1;
+  try{await au.play()}catch(e){if(my===tok){stopAudio();toast('Tap play to start the clip.');renderBar()}return}
+  if(my!==tok)return;
+  if(P.paused){au.pause()}
+  const len=secs*1000;let lastCT=-1,stallT=performance.now();
   const tick=now=>{
     if(my!==tok)return;
-    // time the clip by what has actually played, so a slow connection still gets the full 5 or 10 seconds
-    const el=(now-t0>len+6000)?len:au.currentTime*1000;
-    const pr=document.querySelector(`.card[data-i="${i}"] .prog`);if(pr)pr.style.width=Math.min(100,el/len*100)+'%';
+    const ct=au.currentTime;
+    if(ct!==lastCT||P.paused){lastCT=ct;stallT=now}
+    // time the clip by what has actually played; give up on a clip that stalls for 6 s
+    const el=now-stallT>6000?len:Math.max(0,(ct-start)*1000);
+    const pr=cardOf(i)?.querySelector('.prog');if(pr)pr.style.width=Math.min(100,el/len*100)+'%';
     if(len-el<400)au.volume=Math.max(0,(len-el)/400);
-    if(el>=len||au.ended){stopAudio();return}
+    if(el>=len||au.ended){const cb=P.onEnd;stopAudio();if(cb)cb();else renderBar();return}
     raf=requestAnimationFrame(tick);
   };
   raf=requestAnimationFrame(tick);
 }
+function togglePause(){
+  if(P){P.paused=!P.paused;if(P.paused)au.pause();else au.play().catch(()=>{});cardOf(P.i)?.classList.toggle('paused',P.paused)}
+  else if(AUTO){AUTO.paused=!AUTO.paused;if(!AUTO.paused)autoNext(S.year)}
+  renderBar();
+}
+const isPaused=()=>!!((P&&P.paused)||(AUTO&&AUTO.paused&&!P));
 
 // ---------- rendering ----------
 function renderStrip(){
@@ -272,7 +310,7 @@ function cardHTML(i){
   else if(cover(s))cv=`<img src="${esc(cover(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
   else cv=`<div class="ph">No cover</div>`;
   const secs=final?10:5;
-  const acts=shown?`<div class="acts"><button class="pl" data-i="${i}" aria-label="Play ${secs} seconds of ${esc(s.t)}">${PLAY} ${secs}s</button>${final?`<button class="pick" data-i="${i}">${isSel?'Saved':'Save'}</button>`:''}</div>`:'';
+  const acts=shown&&final?`<div class="acts"><button class="pl" data-i="${i}" aria-label="Play ${secs} seconds of ${esc(s.t)}">${PLAY} ${secs}s</button>${final?`<button class="pick" data-i="${i}">${isSel?'Saved':'Save'}</button>`:''}</div>`:'';
   return`<article class="card${shown?'':' hid'}${isSel&&final?' sel':''}${isNext?' next':''}${justRev===i?' flip':''}" data-i="${i}" ${isNext?'tabindex="0" role="button" aria-label="Reveal song '+(i+1)+'"':''}>
     <div class="sleeve"><div class="disc"><div class="cover">${cv}</div></div><div class="prog"></div></div>
     <div class="meta"><h3>${shown?esc(s.t):'Song '+(i+1)}</h3><p>${shown?esc(s.a):(isNext?'Tap to reveal':'Still in the crate')}</p>${shown?`<a class="ytl" href="${esc(ytSearch(s))}" target="_blank" rel="noopener">Full song on YouTube</a>`:''}</div>
@@ -286,7 +324,7 @@ function renderCard(i){
 }
 function renderYear(){
   const y=S.year,r=S.rev[y]||0,final=r>=10;
-  $('#app').innerHTML=`<section class="yearhead"><div class="yr">${y}</div><div class="phase">${final?`<b>Final round: 10-second listens</b><p>All ten are out of the crate. Play the longer clips, then save the one you can't live without.</p>`:`<b>First listen: ${r} of 10 revealed</b><p>Reveal the songs one at a time. Each plays a 5-second taste. When all ten are out, the 10-second clips unlock.</p>`}</div></section>
+  $('#app').innerHTML=`<section class="yearhead"><div class="yr">${y}</div><div class="phase">${final?`<b>Final round: 10-second listens</b><p>All ten are out of the crate. Play the longer clips (Space pauses), then save the one you can't live without.</p>`:`<b>First listen: ${r} of 10 revealed</b><p>Songs reveal themselves one at a time, each playing 5 seconds from its chorus. Click a song or press → to skip ahead, Space to pause. When all ten are out, the 10-second clips unlock.</p>`}</div></section>
   <div class="grid">${DATA[y].map((_,i)=>cardHTML(i)).join('')}</div>
   <p class="note">Clips are Apple Music's 30-second previews. Covers come from each song's Wikipedia page.</p>`;
   justRev=-1;
@@ -300,7 +338,10 @@ function renderBar(){
   const y=S.year,r=S.rev[y]||0,final=r>=10,i=YEARS.indexOf(y);
   const cur=sel!==null?sel:(S.picks[y]>=0?S.picks[y]:null);
   let msg,main;
-  if(!final){msg=`Song ${r+1} of 10 is waiting.`;main=`<button id="reveal" class="btn-acc">Reveal song ${r+1}</button>`}
+  if(!final){
+    if(!AUTO){msg=r?`${r} of 10 revealed.`:'Ten songs are in the crate.';main=`<button id="startc" class="btn-acc">${PLAY.replace('<svg','<svg width="12" height="12" fill="currentColor"')} ${r?'Continue':'Play the crate'}</button>`}
+    else{const now=P?DATA[y][P.i].t:null;msg=isPaused()?'Paused. Press Space to carry on.':(now?`Playing “${esc(now)}” (${r} of 10)`:`Next song coming up…`);main=`<button id="pause">${isPaused()?'Resume':'Pause'}</button><button id="skipsong" class="btn-acc">Skip ›</button>`}
+  }
   else if(cur!==null){msg=`Saving “${esc(DATA[y][cur].t)}” from ${y}.`;main=`<button id="confirm" class="btn-acc">Save &amp; next year</button>`}
   else{msg='Pick your favourite to save it.';main=`<button class="btn-acc" disabled>Save &amp; next year</button>`}
   bar.innerHTML=`<div class="wrap"><span class="msg">${msg}</span><div class="nav"><button id="prev" ${i===0?'disabled':''} aria-label="Previous year">← ${i===0?'':YEARS[i-1]}</button><button class="link" id="skip">Skip year</button>${main}</div></div>`;
@@ -309,9 +350,9 @@ function renderIntro(){
   const started=savedCount()>0||Object.keys(S.rev).length>0;
   $('#app').innerHTML=`<section class="intro">
   <div><h2 class="big">57 years. 570 songs. You can save one from each.</h2>
-  <ol><li>Every year from 1970 to 2026 has a crate of ten songs released that year, all big hits on Billboard's year-end Hot 100.</li><li>Reveal them one at a time. Each one plays a 5-second taste.</li><li>Once all ten are out, 10-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end you get your own 57-song mixtape, ready to copy and share.</li></ol>
+  <ol><li>Every year from 1970 to 2026 has a crate of ten songs released that year, all big hits on Billboard's year-end Hot 100.</li><li>They reveal themselves one at a time, each playing 5 seconds from its chorus. Click to skip ahead, Space to pause.</li><li>Once all ten are out, 10-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end you get your own 57-song mixtape, ready to copy and share.</li></ol>
   <div class="row"><button id="go" class="btn-acc">${started?`Continue from ${S.year}`:'Start in 1970'}</button>${started?'<button id="reset" class="link">Start over</button>':''}</div>
-  <p class="note">Sound on. Keys: Space reveals the next song, 1–0 play songs, S saves.</p></div>
+  <p class="note">Sound on. Keys: Space plays or pauses, → skips to the next song, 1–0 replay songs in the final round, Enter saves.</p></div>
   <div class="hero" aria-hidden="true"><svg viewBox="0 0 460 400">
     <defs><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset=".15" stop-color="#ff3d6e"/><stop offset=".16" stop-color="#111"/><stop offset=".18" stop-color="#222"/><stop offset="1" stop-color="#111"/></radialGradient></defs>
     <g class="spin" style="transform-origin:300px 190px"><circle cx="300" cy="190" r="150" fill="url(#g)"/>${[60,80,100,120,140].map(r=>`<circle cx="300" cy="190" r="${r}" fill="none" stroke="#fff" stroke-opacity=".07"/>`).join('')}<circle cx="300" cy="190" r="5" fill="#111"/></g>
@@ -334,13 +375,25 @@ function renderEnd(){
 function render(){stopAudio();renderStrip();if(S.view==='intro')renderIntro();else if(S.view==='end')renderEnd();else{renderYear();prefetch(S.year)}window.scrollTo({top:0})}
 
 // ---------- actions ----------
-function goYear(y){S.view='year';S.year=y;sel=null;save();render()}
+function goYear(y){AUTO=null;S.view='year';S.year=y;sel=null;save();render()}
 function reveal(){
   const y=S.year,r=S.rev[y]||0;if(r>=10)return;
   S.rev[y]=r+1;justRev=r;save();
   stopAudio();renderStrip();renderYear();
-  play(r,5);
-  if(r+1===10)toast('All ten revealed. 10-second clips unlocked.');
+  if(AUTO){AUTO.paused=false;play(r,5,()=>autoNext(y))}else play(r,5);
+  renderBar();
+}
+function startCrate(){AUTO={y:S.year,paused:false};reveal()}
+function autoNext(y){
+  if(!AUTO||AUTO.y!==y||S.year!==y||S.view!=='year')return;
+  renderBar();
+  if((S.rev[y]||0)>=10){AUTO=null;renderYear();toast('All ten revealed. 10-second clips unlocked.');return}
+  setTimeout(()=>{if(AUTO&&AUTO.y===y&&!AUTO.paused&&!P&&S.year===y)reveal()},700);
+}
+function skipSong(){
+  const y=S.year;if((S.rev[y]||0)>=10)return;
+  if(!AUTO)AUTO={y,paused:false};
+  AUTO.paused=false;reveal();
 }
 function nextOpen(from){const i=YEARS.indexOf(from);for(const y of [...YEARS.slice(i+1),...YEARS.slice(0,i)])if(S.picks[y]===undefined)return y;return null}
 function advance(){const n=nextOpen(S.year);if(n===null){S.view='end';save();render()}else goYear(n)}
@@ -354,16 +407,18 @@ async function copyList(){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,.card.next,.tile');if(!t)return;
+  const t=e.target.closest('button,a,.card,.tile');if(!t||t.tagName==='A')return;
   if(t.classList.contains('cell'))return goYear(+t.dataset.y);
   if(t.classList.contains('tile'))return goYear(+t.dataset.y);
-  if(t.classList.contains('card'))return reveal();
-  if(t.classList.contains('pl'))return play(+t.dataset.i,(S.rev[S.year]||0)>=10?10:5);
+  if(t.classList.contains('card')){const r=S.rev[S.year]||0;if(r<10&&(t.classList.contains('next')||t.classList.contains('play')||+t.dataset.i===r-1))return AUTO||r?skipSong():startCrate();return}
+  if(t.classList.contains('pl')){if((S.rev[S.year]||0)<10)return;return play(+t.dataset.i,10)}
   if(t.classList.contains('pick'))return choose(+t.dataset.i);
   switch(t.id){
     case'go':return goYear(S.picks[S.year]===undefined?S.year:(nextOpen(S.year)??S.year));
     case'reset':case'again':S.picks={};S.rev={};S.year=1970;sel=null;S.view='intro';save();return render();
-    case'reveal':return reveal();
+    case'startc':return startCrate();
+    case'pause':return togglePause();
+    case'skipsong':return skipSong();
     case'confirm':return confirmPick();
     case'skip':S.picks[S.year]=-1;save();return advance();
     case'prev':{const i=YEARS.indexOf(S.year);if(i>0)goYear(YEARS[i-1]);return}
@@ -374,8 +429,10 @@ document.addEventListener('keydown',e=>{
   if(S.view!=='year'||e.metaKey||e.ctrlKey||e.altKey)return;
   const onBtn=e.target.closest&&e.target.closest('button,[role=button]');
   const r=S.rev[S.year]||0;
-  if((e.key===' '||e.key==='Enter')&&!onBtn){e.preventDefault();if(r<10)reveal();else confirmPick();return}
-  if(/^[0-9]$/.test(e.key)){const i=e.key==='0'?9:+e.key-1;if(i<r)play(i,r>=10?10:5);return}
+  if(e.key===' '&&!onBtn){e.preventDefault();if(r<10&&!AUTO)startCrate();else togglePause();return}
+  if(e.key==='Enter'&&!onBtn&&r>=10){e.preventDefault();confirmPick();return}
+  if(e.key==='ArrowRight'&&r<10){e.preventDefault();skipSong();return}
+  if(/^[0-9]$/.test(e.key)&&r>=10){play(e.key==='0'?9:+e.key-1,10);return}
   if((e.key==='s'||e.key==='S')&&r>=10){if(P&&sel!==P.i)choose(P.i);else confirmPick()}
 });
 const st=document.createElement('style');st.textContent='.hero .spin{animation:spin 8s linear infinite}';document.head.appendChild(st);
