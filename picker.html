@@ -62,6 +62,8 @@ button:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid 
 .t span{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
 .meta{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:1px;margin-top:auto}
 .meta .st{color:var(--ink);font-weight:800}
+.meta .hot{align-self:start;background:var(--acc);color:#fff;font-weight:800;border-radius:99px;padding:1px 8px;margin-bottom:2px}
+.meta .rd{color:var(--ink);font-weight:600}
 .prog{height:4px;border-radius:2px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--acc)}
 .foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
 .note{font-size:14px;color:var(--mute);max-width:80ch}
@@ -75,15 +77,15 @@ dialog textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace
 <body>
 <div class="wrap">
   <nav class="top"><h1>Save One Song</h1><div><a href="./">Play</a> <a class="on" href="picker.html">Choose songs</a></div></nav>
-  <p class="intro">Each year shows its 50 biggest songs, ranked half on Billboard's year-end Hot 100 and half on all-time Spotify streams. Tap a record to put it in that year's crate (10 per year). The ▶ button plays its chorus right here, and Space pauses. Your picks save on this device and the game uses them automatically.</p>
+  <p class="intro">Each year shows 50 songs released that year. Every year's 15 most-streamed songs on Spotify are always in; the rest are ranked 70% on all-time Spotify streams and 30% on Billboard's year-end Hot 100. Tap a record to put it in that year's crate (10 per year). The ▶ button plays its chorus right here, and Space pauses. Your picks save on this device and the game uses them automatically.</p>
   <div class="yearrow"><button id="prev" aria-label="Previous year">‹</button><div class="yr" id="yr"></div><button id="next" aria-label="Next year">›</button><select id="pick" aria-label="Jump to year"></select></div>
   <div class="strip" id="strip"></div><div class="dec" id="dec" aria-hidden="true"></div>
   <div class="bar"><div class="cnt"><b id="cnt">0</b><span>of 10 picked for <span id="cy"></span></span></div><span class="now" id="now">Tap ▶ to hear a chorus.</span><button id="pp" hidden>Pause</button><button id="clear">Clear year</button><button class="go" id="nexty">Next year ›</button></div>
   <div class="tools" role="search">
     <label>Search<input id="q" type="search" placeholder="Song, artist or album" autocomplete="off"></label>
-    <label>Order by<select id="sort"><option value="rank">Rank (Billboard + streams)</option><option value="st">Most streams</option><option value="st-">Fewest streams</option><option value="t">Song name A–Z</option><option value="a">Artist A–Z</option><option value="g">Genre A–Z</option><option value="bb">Billboard position</option></select></label>
+    <label>Order by<select id="sort"><option value="rank">Rank (streams + Billboard)</option><option value="st">Most streams</option><option value="st-">Fewest streams</option><option value="t">Song name A–Z</option><option value="a">Artist A–Z</option><option value="g">Genre A–Z</option><option value="bb">Billboard position</option><option value="d">Release date</option></select></label>
     <label>Genre<select id="gen"><option value="">All genres</option></select></label>
-    <label>Show<select id="show"><option value="">All songs</option><option value="p">Picked</option><option value="u">Not picked</option></select></label>
+    <label>Show<select id="show"><option value="">All songs</option><option value="p">Picked</option><option value="u">Not picked</option><option value="top">10 most streamed</option></select></label>
     <label>Streams<select id="minst"><option value="0">Any</option><option value="1e8">100M+</option><option value="5e8">500M+</option><option value="1e9">1B+</option><option value="2e9">2B+</option></select></label>
     <span class="shown" id="shown"></span><button id="reset" hidden>Reset</button>
   </div>
@@ -185,7 +187,7 @@ function renderStrip(){
 }
 function renderCount(){const n=picked(Y).length;$('#cnt').textContent=n;$('#cnt').classList.toggle('full',n>=10);$('#cy').textContent=Y}
 function cardHTML(s,i){const p=picked(Y),k=p.indexOf(s.id);const img=(itCache[s.k]&&itCache[s.k].art)||artCache[s.id];
-  return`<article class="card${k>=0?' sel':''}" data-i="${i}" tabindex="0" aria-pressed="${k>=0}" aria-label="${esc(s.t)} by ${esc(s.a)}"><span class="tag">${k>=0?'✓ '+(k+1):'#'+(i+1)}</span><div class="disc">${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<button class="pl" data-i="${i}" aria-label="Play chorus of ${esc(s.t)}">${PLAY}</button></div><div class="t"><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div><div class="meta"><span class="st">${fmt(s.st)} Spotify streams</span><span>${esc(s.g||'—')}</span><span>${s.al&&s.al!=='Single'?'Album: '+esc(s.al):'Single'}</span><span>Billboard: ${esc(s.c)}</span></div><div class="prog"><i></i></div></article>`}
+  return`<article class="card${k>=0?' sel':''}" data-i="${i}" tabindex="0" aria-pressed="${k>=0}" aria-label="${esc(s.t)} by ${esc(s.a)}"><span class="tag">${k>=0?'✓ '+(k+1):'#'+(i+1)}</span><div class="disc">${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<button class="pl" data-i="${i}" aria-label="Play chorus of ${esc(s.t)}">${PLAY}</button></div><div class="t"><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div><div class="meta">${s.sr<=10?`<span class="hot">#${s.sr} most streamed of ${Y}</span>`:''}<span class="st">${fmt(s.st)} Spotify streams</span><span class="rd">Released ${esc(fmtDate(s.d)||Y)}</span><span>${esc(s.g||'—')}</span><span>${s.al&&s.al!=='Single'?'Album: '+esc(s.al):'Single'}</span><span>${s.c?'Billboard: '+esc(s.c):'Not on Billboard\'s year-end chart'}</span></div><div class="prog"><i></i></div></article>`}
 // order and filter
 const F=Object.assign({q:'',sort:'rank',gen:'',show:'',minst:0},store.get('sos-pick-view',{}),{q:''});
 const FAM=[['Pop',/pop/],['Rock',/rock|metal|punk|grunge|new wave|emo/],['R&B and soul',/r&b|rhythm and blues|soul|motown|new jack|quiet storm/],['Hip hop and rap',/hip hop|hip-hop|rap|trap|drill|crunk|g-funk/],['Country',/country|bluegrass|americana/],['Dance and electronic',/dance|house|edm|electro|techno|trance|synth|eurodance|dubstep/],['Disco',/disco/],['Funk',/funk/],['Latin',/latin|reggaeton|salsa|bachata|cumbia|corrido/],['Folk and singer-songwriter',/folk|singer-songwriter/],['Reggae',/reggae|dancehall|ska/],['Jazz and blues',/jazz|(?<!rhythm and )blues|swing/],['Ballads and soft rock',/ballad|soft rock|easy listening|adult contemporary|yacht/],['Gospel and Christian',/gospel|christian/]];
@@ -201,15 +203,17 @@ function genreOptions(){const L=songs(Y),fc={},gc={},gl={};
   if(F.gen&&![...$('#gen').options].some(o=>o.value===F.gen))F.gen='';$('#gen').value=F.gen}
 const sk=x=>String(x).replace(/^[^\p{L}\p{N}]+/u,'');const cmp=(a,b)=>sk(a).localeCompare(sk(b),undefined,{sensitivity:'base',numeric:true});
 const artistKey=a=>String(a).replace(/^the\s+/i,'');
-const bestBB=s=>Math.min(...String(s.c).split(',').map(x=>+x.split('#')[1]||999));
+const bestBB=s=>s.c?Math.min(...String(s.c).split(',').map(x=>+x.split('#')[1]||999)):999;
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fmtDate=d=>{const [y,m,dd]=String(d||'').split('-').map(Number);return !y?'':!m?String(y):!dd?`${MONTHS[m-1]} ${y}`:`${MONTHS[m-1]} ${dd}, ${y}`};
 function visible(){const L=songs(Y),p=picked(Y),q=norm(F.q);
   let v=L.map((s,i)=>({s,i})).filter(({s})=>{
     if(q&&!norm(s.t+' '+s.a+' '+(s.al||'')).includes(q))return false;
     if(F.gen.startsWith('f:')&&!fams(s).includes(F.gen.slice(2)))return false;
     if(F.gen.startsWith('g:')&&!gList(s).map(gKey).includes(F.gen.slice(2)))return false;
-    if(F.show==='p'&&!p.includes(s.id))return false;if(F.show==='u'&&p.includes(s.id))return false;
+    if(F.show==='p'&&!p.includes(s.id))return false;if(F.show==='u'&&p.includes(s.id))return false;if(F.show==='top'&&!(s.sr<=10))return false;
     if(F.minst&&(s.st||0)<F.minst)return false;return true});
-  const by={st:(x,y)=>(y.s.st||0)-(x.s.st||0),'st-':(x,y)=>(x.s.st||Infinity)-(y.s.st||Infinity),t:(x,y)=>cmp(x.s.t,y.s.t),a:(x,y)=>cmp(artistKey(x.s.a),artistKey(y.s.a))||cmp(x.s.t,y.s.t),g:(x,y)=>(!x.s.g-!y.s.g)||cmp(gList(x.s)[0]||'',gList(y.s)[0]||'')||x.i-y.i,bb:(x,y)=>bestBB(x.s)-bestBB(y.s)||x.i-y.i}[F.sort];
+  const by={st:(x,y)=>(y.s.st||0)-(x.s.st||0),'st-':(x,y)=>(x.s.st||Infinity)-(y.s.st||Infinity),t:(x,y)=>cmp(x.s.t,y.s.t),a:(x,y)=>cmp(artistKey(x.s.a),artistKey(y.s.a))||cmp(x.s.t,y.s.t),g:(x,y)=>(!x.s.g-!y.s.g)||cmp(gList(x.s)[0]||'',gList(y.s)[0]||'')||x.i-y.i,bb:(x,y)=>bestBB(x.s)-bestBB(y.s)||x.i-y.i,d:(x,y)=>String(x.s.d).localeCompare(String(y.s.d))||x.i-y.i}[F.sort];
   if(by)v.sort((x,y)=>by(x,y)||x.i-y.i);return v}
 function renderGrid(){
   const v=visible(),busy=F.q||F.gen||F.show||F.minst;
@@ -274,6 +278,7 @@ $('#minst').addEventListener('change',e=>{F.minst=+e.target.value;renderGrid()})
 fetch('data/songs50.json').then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR){CR={};for(const [y,ids] of Object.entries(d.seed||{}))CR[y]=ids.slice(0,10);saveCR()}
+  else if(d.legacy){let ch=false;for(const y in CR){CR[y]=CR[y].map(id=>{if(d.legacy[id]){ch=true;return d.legacy[id]}return id}).filter(id=>(DATA[y]||[]).some(s=>s.id===id));}if(ch)saveCR()}
   if(!DATA[Y])Y=YEARS[0];$('#pick').innerHTML=YEARS.map(y=>`<option>${y}</option>`).join('');render();
 }).catch(()=>{$('#grid').innerHTML='<p>Could not load the song list.</p>'});
 }

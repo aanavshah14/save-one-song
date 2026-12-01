@@ -122,7 +122,7 @@ const ALL=/*SONGS*/{},SEED=/*SEED*/{};
 const CRATES=(()=>{try{return JSON.parse(localStorage.getItem('sos-crates'))||SEED}catch{return SEED}})();
 const YEARS=Object.keys(ALL).map(Number);
 const DATA={},SIG={};
-for(const y of YEARS){const ids=(CRATES[y]||[]).map(id=>+String(id).split('-')[1]).filter(i=>ALL[y][i]).slice(0,10);
+for(const y of YEARS){const ids=[...new Set((CRATES[y]||[]).map(id=>ALL[y].findIndex(r=>r[3]===id)).filter(i=>i>=0))].slice(0,10);
   for(let i=0;ids.length<10&&i<ALL[y].length;i++)if(!ids.includes(i))ids.push(i);ids.sort((a,b)=>a-b);
   SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k]=ALL[y][n];return{t,a,k,y,i}})}
 // ---------- helpers ----------

@@ -1,15 +1,15 @@
 """Build index.html from data/songs50.json.
 
 songs50.json = {"years": {year: [song, ...50]}, "seed": {year: [id, ...]}}
-song = {"id": "1970-0", "t": title, "a": artist, "k": "1970-0" (best Billboard chart key),
-        "c": "1970 #1", "st": spotify streams, "g": genre, "al": album or "Single", "ap": album page, "sp": song page}
+song = {"id": "1970:bridgeovertroubledwater", "t": title, "a": artist, "k": "1970-0" (best Billboard chart key),
+        "c": "1970 #1" (or "" if not on the year-end chart), "st": spotify streams, "sr": stream rank in the year, "d": release date YYYY-MM-DD (or YYYY-MM / YYYY), "g": genre, "al": album or "Single", "ap": album page, "sp": song page}
 
 The game gets every year's 50 (title, artist, key) plus the default crates; a crate picked on
 picker.html (localStorage "sos-crates") replaces the default on that device.
 """
 import json
 d = json.load(open('songs50.json', encoding='utf-8'))
-allv = {y: [[s['t'], s['a'], s['k']] for s in lst] for y, lst in d['years'].items()}
+allv = {y: [[s['t'], s['a'], s['k'], s['id']] for s in lst] for y, lst in d['years'].items()}
 h = open('stage.html', encoding='utf-8').read()
 h = h.replace('/*SONGS*/{}', json.dumps(allv, ensure_ascii=False, separators=(',', ':')))
 h = h.replace('/*SEED*/{}', json.dumps(d.get('seed', {}), separators=(',', ':')))
