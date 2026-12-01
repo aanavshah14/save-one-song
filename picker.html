@@ -275,10 +275,14 @@ $('#sort').addEventListener('change',e=>{F.sort=e.target.value;renderGrid()});
 $('#gen').addEventListener('change',e=>{F.gen=e.target.value;renderGrid()});
 $('#show').addEventListener('change',e=>{F.show=e.target.value;renderGrid()});
 $('#minst').addEventListener('change',e=>{F.minst=+e.target.value;renderGrid()});
-fetch('data/songs50.json?v=20261201-2',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+fetch('data/songs50.json?v=20261201-3',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR){CR={};for(const [y,ids] of Object.entries(d.seed||{}))CR[y]=ids.slice(0,10);saveCR()}
-  else if(d.legacy){let ch=false;for(const y in CR){CR[y]=CR[y].map(id=>{if(d.legacy[id]){ch=true;return d.legacy[id]}return id}).filter(id=>(DATA[y]||[]).some(s=>s.id===id));}if(ch)saveCR()}
+  else if(d.legacy){let ch=false;const moved=[],lost=[];const name=id=>{const s=(DATA[id.slice(0,4)]||[]).find(x=>x.id===id);return s?`${s.t} (${s.a})`:id};
+    for(const y of Object.keys(CR)){const keep=[];for(const id of CR[y]){const nid=d.legacy[id]||id;if(nid!==id)ch=true;const ny=String(nid).slice(0,4);
+      if(!(DATA[ny]||[]).some(s=>s.id===nid)){ch=true;continue}if(ny===y){if(!keep.includes(nid))keep.push(nid)}else moved.push([nid,ny,y])}CR[y]=keep}
+    for(const [nid,ny,y] of moved){CR[ny]=CR[ny]||[];if(CR[ny].includes(nid))continue;if(CR[ny].length<10){CR[ny].push(nid);moved.ok=(moved.ok||[]).concat(`${name(nid)}: ${y} → ${ny}`)}else lost.push(`${name(nid)}: really from ${ny}, which already has 10 picks`)}
+    if(ch||moved.length){saveCR();if(moved.length)setTimeout(()=>dlg('Some of your picks were re-dated to the year they were first released:',[...(moved.ok||[]),...lost].join('\n')),300)}}
   if(!DATA[Y])Y=YEARS[0];$('#pick').innerHTML=YEARS.map(y=>`<option>${y}</option>`).join('');render();
 }).catch(()=>{$('#grid').innerHTML='<p>Could not load the song list.</p>'});
 }
