@@ -12,18 +12,19 @@
    PICTURE: the record grid itself; picked records light up pink with a numbered tag
    COLOUR and TYPE: sunflower yellow, near-black ink, hot pink; Archivo Black + Archivo
    LAYOUT: top nav, big year with prev/next and a 57-year strip, sticky crate counter, grid */
-:root{color-scheme:light dark;--bg:light-dark(#ffd23a,#16120a);--ink:light-dark(#17130b,#fff2c4);--card:light-dark(#fffaf0,#251f12);--acc:#ff3d6e;--mute:light-dark(#5a4d2a,#c9b98a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0a0a0a;--ink:#f1ead9;--card:#151515;--line:#2b2b2b;--acc:#ff5a3c;--mute:#a59f93}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;padding-bottom:40px;overflow-x:clip}
+body{margin:0;background-color:var(--bg);background-image:repeating-radial-gradient(circle at 88% -12%,rgba(255,255,255,.028) 0 1px,transparent 1px 5px),radial-gradient(circle at 88% -12%,#1b1b1b 0,#0f0f0f 38%,var(--bg) 70%);background-attachment:fixed;color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;padding-bottom:40px;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
 h1,.yr,.cnt b{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;margin:0;line-height:1}
 nav.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:18px;flex-wrap:wrap}
-nav.top h1{font-size:clamp(22px,3vw,30px)}
-nav.top a{color:var(--ink);font-weight:800;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:8px 12px;background:var(--card);display:inline-block}
+nav.top h1{font-size:clamp(22px,3vw,30px);display:flex;align-items:center;gap:10px}
+.logo{width:1.05em;aspect-ratio:1;border-radius:50%;flex:none;background:radial-gradient(circle,#000 0 7%,var(--acc) 8% 30%,#111 31% 33%,transparent 34%),repeating-radial-gradient(circle,#161616 0 2px,#0c0c0c 2px 4px);box-shadow:0 0 0 2px #2b2b2b;animation:spin 6s linear infinite}
+button:hover,select:hover{border-color:var(--ink)}
+nav.top a{color:var(--ink);font-weight:800;text-decoration:none;border:2px solid #3a3a3a;border-radius:10px;padding:8px 12px;background:var(--card);display:inline-block}
 nav.top a.on{background:var(--ink);color:var(--bg)}
 .intro{color:var(--mute);margin:8px 0 0;max-width:72ch}
-button,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--card);padding:6px 12px;font-weight:800;cursor:pointer}
+button,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:2px solid #3a3a3a;background:var(--card);padding:6px 12px;font-weight:800;cursor:pointer}
 button:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .yearrow{display:flex;align-items:center;gap:10px;margin:16px 0 8px;flex-wrap:wrap}
 .yr{font-size:clamp(64px,11vw,120px);letter-spacing:-.04em}
@@ -32,31 +33,31 @@ button:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid 
 .cell.part{background:repeating-linear-gradient(45deg,transparent 0 3px,var(--ink) 3px 4px)}
 .cell.done{background:var(--ink)}.cell.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .dec{display:grid;grid-template-columns:repeat(57,minmax(0,1fr));font-size:13px;color:var(--mute);font-weight:600}.dec span{white-space:nowrap}
-.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);margin:14px 0 14px;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.bar{position:sticky;top:0;z-index:5;background:rgba(18,18,18,.95);backdrop-filter:blur(8px);border:1px solid var(--line);color:var(--ink);margin:14px 0 14px;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
 .cnt{display:flex;align-items:baseline;gap:8px}.cnt b{font-size:34px}.cnt b.full{color:var(--acc)}
 .bar .now{flex:1 1 220px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar button{background:transparent;color:var(--bg);border-color:var(--bg)}
+.bar button{background:transparent;color:var(--ink);border-color:#4a4a4a}
 .bar .go{background:var(--acc);border-color:var(--acc);color:#fff}
 .tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin:0 0 14px}
 .tools label{display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:800;color:var(--mute)}
-.tools input,.tools select{font:inherit;color:var(--ink);min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--card);padding:6px 10px;font-weight:600}
+.tools input,.tools select{font:inherit;color:var(--ink);min-height:44px;border-radius:10px;border:2px solid #3a3a3a;background:var(--card);padding:6px 10px;font-weight:600}
 .tools input{width:min(260px,70vw)}.tools .grow{flex:1 1 auto}
 .tools input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .shown{font-size:14px;color:var(--mute);font-weight:600;align-self:center}
 .empty{grid-column:1/-1;padding:30px;text-align:center;border:2px dashed var(--ink);border-radius:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px}
-.card{position:relative;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:10px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:transform .12s}
+.card{position:relative;background:linear-gradient(#191919,#121212);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 12px 28px rgba(0,0,0,.55);cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:transform .12s}
 .card:hover{transform:translateY(-2px)}
 .card.sel{outline:4px solid var(--acc);outline-offset:-2px}
 .tag{position:absolute;top:8px;left:8px;z-index:3;background:var(--ink);color:var(--card);font-weight:800;font-size:13px;border-radius:99px;padding:1px 8px}
 .card.sel .tag{background:var(--acc);color:#fff}
-.disc{position:relative;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#2a2a2a 0 60%,#0d0d0d 61%);overflow:hidden;box-shadow:0 3px 0 var(--ink),inset 0 0 0 2px #000}
+.disc{position:relative;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#2a2a2a 0 60%,#0d0d0d 61%);overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 0 0 2px #000}
 .disc img{position:absolute;inset:8%;width:84%;height:84%;border-radius:50%;object-fit:cover}
 .disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.16) 2px 3px),conic-gradient(from 35deg,rgba(255,255,255,0),rgba(255,255,255,.2) 25deg,rgba(255,255,255,0) 60deg,rgba(255,255,255,0) 180deg,rgba(255,255,255,.14) 205deg,rgba(255,255,255,0) 240deg);mask:radial-gradient(circle,transparent 0 9%,#000 9.5%);z-index:1;pointer-events:none}
 .disc::after{content:"";position:absolute;left:50%;top:50%;width:9%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:var(--card);box-shadow:0 0 0 3px rgba(0,0,0,.55);z-index:2}
 .card.play .disc{animation:spin 1.8s linear infinite}.card.paused .disc{animation-play-state:paused}
 @keyframes spin{to{rotate:360deg}}
-.pl{position:absolute;right:6px;bottom:6px;z-index:3;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;background:var(--acc);color:#fff;border:2px solid var(--ink);display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink)}
+.pl{position:absolute;right:6px;bottom:6px;z-index:3;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;background:var(--acc);color:#fff;border:2px solid #000;display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink)}
 .pl svg{width:16px;height:16px;fill:currentColor}
 .t b{display:block;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
 .t span{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
@@ -67,8 +68,8 @@ button:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid 
 .prog{height:4px;border-radius:2px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--acc)}
 .foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
 .note{font-size:14px;color:var(--mute);max-width:80ch}
-.toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;background:var(--acc);color:#fff;font-weight:800;padding:10px 16px;border-radius:10px;border:2px solid var(--ink);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw;text-align:center}.toast.on{opacity:1}
-dialog{border:2px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink);max-width:min(560px,92vw)}
+.toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;background:var(--acc);color:#fff;font-weight:800;padding:10px 16px;border-radius:10px;border:0;box-shadow:0 8px 24px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw;text-align:center}.toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:min(560px,92vw)}
 dialog textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border:2px solid var(--ink);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}
 @media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.yr{font-size:72px}.cnt b{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -76,7 +77,7 @@ dialog textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace
 </head>
 <body>
 <div class="wrap">
-  <nav class="top"><h1>Save One Song</h1><div><a href="./">Play</a> <a class="on" href="picker.html">Choose songs</a></div></nav>
+  <nav class="top"><h1><span class="logo" aria-hidden="true"></span>Save One Song</h1><div><a href="./">Play</a> <a class="on" href="picker.html">Choose songs</a></div></nav>
   <p class="intro">Each year shows 50 songs released that year. Every year's 15 most-streamed songs on Spotify are always in; the rest are ranked 70% on all-time Spotify streams and 30% on Billboard's year-end Hot 100. Tap a record to put it in that year's crate (10 per year). The ▶ button plays its chorus right here, and Space pauses. Your picks save on this device and the game uses them automatically.</p>
   <div class="yearrow"><button id="prev" aria-label="Previous year">‹</button><div class="yr" id="yr"></div><button id="next" aria-label="Next year">›</button><select id="pick" aria-label="Jump to year"></select></div>
   <div class="strip" id="strip"></div><div class="dec" id="dec" aria-hidden="true"></div>
