@@ -170,8 +170,15 @@ async function dzExplicit(s){
   }catch(e){}
   return dzMem[s.k]=u;
 }
-async function audioFor(s){const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
-const hookKey=(s,m)=>s.k+(m&&m.dz?':e':'');
+// each song's preview comes from its hand-checked Deezer track (fresh link per session); Apple search is the fallback
+const artURL=a=>!a?'':/^[0-9a-f]{32}$/.test(a)?`https://cdn-images.dzcdn.net/images/cover/${a}/600x600-000000-80-0-0.jpg`:a;
+const dzTrk={};
+function dzTrack(id){return dzTrk[id]||(dzTrk[id]=dzjsonp('https://api.deezer.com/track/'+id+'?x=1').then(d=>d&&d.preview?d:null).catch(()=>{delete dzTrk[id];return undefined}))}
+async function audioFor(s){
+  if(s.di){const d=await dzTrack(s.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
+  if(s.au){const m={u:s.au,art:artURL(s.ar),href:'',x:s.ax||''};if(m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
+  const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
+const hookKey=(s,m)=>s.k+(s.di?':d'+s.di:m&&m.dz?':e':'');
 // covers from Wikipedia
 const hookCache=store.get('sos-hook3',{}),hookBusy={};
 function findHook(ab){const n=ab.numberOfChannels,sr=ab.sampleRate,len=ab.length,ch=[];for(let c=0;c<n;c++)ch.push(ab.getChannelData(c));
@@ -188,7 +195,7 @@ function hookOf(s,m){const K=hookKey(s,m);if(K in hookCache)return Promise.resol
 
 // covers: the album's Wikipedia page first, then the song's own page
 const artCache=store.get('sos-art3',{});
-async function cover(s){const it=itCache[s.k];if(it&&it.art)return it.art;if(s.id in artCache)return artCache[s.id];
+async function cover(s){if(s.ar)return artURL(s.ar);const it=itCache[s.k];if(it&&it.art)return it.art;if(s.id in artCache)return artCache[s.id];
   for(const page of [s.ap,s.sp]){if(!page)continue;try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(page.replace(/ /g,'_')));if(!r.ok)continue;const img=(await r.json()).thumbnail?.source;if(img){artCache[s.id]=img;store.set('sos-art3',artCache);return img}}catch(e){}}
   return null}
 
@@ -200,7 +207,7 @@ function renderStrip(){
   $('#dec').innerHTML=YEARS.map(y=>`<span>${y%10===0?"'"+String(y).slice(2):''}</span>`).join('');
 }
 function renderCount(){const n=picked(Y).length;$('#cnt').textContent=n;$('#cnt').classList.toggle('full',n>=10);$('#cy').textContent=Y}
-function cardHTML(s,i){const p=picked(Y),k=p.indexOf(s.id);const img=(itCache[s.k]&&itCache[s.k].art)||artCache[s.id];
+function cardHTML(s,i){const p=picked(Y),k=p.indexOf(s.id);const img=artURL(s.ar)||(itCache[s.k]&&itCache[s.k].art)||artCache[s.id];
   return`<article class="card${k>=0?' sel':''}" data-i="${i}" tabindex="0" aria-pressed="${k>=0}" aria-label="${esc(s.t)} by ${esc(s.a)}"><span class="tag">${k>=0?'✓ '+(k+1):'#'+(i+1)}</span><div class="disc">${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<button class="pl" data-i="${i}" aria-label="Play chorus of ${esc(s.t)}">${PLAY}</button></div><div class="t"><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div><div class="meta">${s.sr<=10?`<span class="hot">#${s.sr} most streamed of ${Y}</span>`:''}<span class="st">${fmt(s.st)} Spotify streams</span><span class="rd">Released ${esc(fmtDate(s.d)||Y)}</span><span>${esc(s.g||'—')}</span><span>${s.al&&s.al!=='Single'?'Album: '+esc(s.al):'Single'}</span><span>${s.c?'Billboard: '+esc(s.c):'Not on Billboard\'s year-end chart'}</span></div><div class="prog"><i></i></div></article>`}
 // order and filter
 const F=Object.assign({q:'',sort:'rank',gen:'',show:'',minst:0},store.get('sos-pick-view',{}),{q:''});
@@ -289,7 +296,7 @@ $('#sort').addEventListener('change',e=>{F.sort=e.target.value;renderGrid()});
 $('#gen').addEventListener('change',e=>{F.gen=e.target.value;renderGrid()});
 $('#show').addEventListener('change',e=>{F.show=e.target.value;renderGrid()});
 $('#minst').addEventListener('change',e=>{F.minst=+e.target.value;renderGrid()});
-fetch('data/songs50.json?v=20261201-4',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+fetch('data/songs50.json?v=20261201-5',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR||(d.cv&&store.get('sos-crates-v','')!==d.cv)){CR={};for(const [y,ids] of Object.entries(d.seed||{}))CR[y]=ids.slice(0,10);saveCR();if(d.cv)store.set('sos-crates-v',d.cv)}
   else if(d.legacy){let ch=false;const moved=[],lost=[];const name=id=>{const s=(DATA[id.slice(0,4)]||[]).find(x=>x.id===id);return s?`${s.t} (${s.a})`:id};

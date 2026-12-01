@@ -142,7 +142,7 @@ const YEARS=Object.keys(ALL).map(Number);
 const DATA={},SIG={};
 for(const y of YEARS){const ids=[...new Set((CRATES[y]||[]).map(id=>ALL[y].findIndex(r=>r[3]===id)).filter(i=>i>=0))].slice(0,10);
   for(let i=0;ids.length<10&&i<ALL[y].length;i++)if(!ids.includes(i))ids.push(i);ids.sort((a,b)=>a-b);
-  SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k]=ALL[y][n];return{t,a,k,y,i}})}
+  SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k,id,di,ar,au,ax]=ALL[y][n];return{t,a,k,y,i,id,di,ar,au,ax}})}
 // ---------- helpers ----------
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -225,12 +225,19 @@ async function dzExplicit(s){
   }catch(e){}
   return dzMem[s.k]=u;
 }
-async function audioFor(s){const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
-const hookKey=(s,m)=>s.k+(m&&m.dz?':e':'');
+// each song's preview comes from its hand-checked Deezer track (fresh link per session); Apple search is the fallback
+const artURL=a=>!a?'':/^[0-9a-f]{32}$/.test(a)?`https://cdn-images.dzcdn.net/images/cover/${a}/600x600-000000-80-0-0.jpg`:a;
+const dzTrk={};
+function dzTrack(id){return dzTrk[id]||(dzTrk[id]=dzjsonp('https://api.deezer.com/track/'+id+'?x=1').then(d=>d&&d.preview?d:null).catch(()=>{delete dzTrk[id];return undefined}))}
+async function audioFor(s){
+  if(s.di){const d=await dzTrack(s.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
+  if(s.au){const m={u:s.au,art:artURL(s.ar),href:'',x:s.ax||''};if(m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
+  const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
+const hookKey=(s,m)=>s.k+(s.di?':d'+s.di:m&&m.dz?':e':'');
 
 // ---------- cover art: the single/album cover from the song's Wikipedia article (Apple artwork as a fallback) ----------
 const artCache=store.get('sos-art2',{});
-const cover=s=>(itCache[s.k]&&itCache[s.k].art)||artCache[s.k]||'';
+const cover=s=>artURL(s.ar)||(itCache[s.k]&&itCache[s.k].art)||artCache[s.k]||'';
 const chartLinks={},artBusy={};
 // key "chartYear-rankIndex" points at the song's row on a Billboard year-end list, whose title link is its Wikipedia article
 async function linksFor(cy){

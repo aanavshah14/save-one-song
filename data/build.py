@@ -9,7 +9,12 @@ picker.html (localStorage "sos-crates") replaces the default on that device.
 """
 import json
 d = json.load(open('songs50.json', encoding='utf-8'))
-allv = {y: [[s['t'], s['a'], s['k'], s['id']] for s in lst] for y, lst in d['years'].items()}
+def row(s):
+    r = [s['t'], s['a'], s['k'], s['id']]
+    extra = [s.get('di') or 0, s.get('ar') or '', s.get('au') or '', s.get('ax') or '']
+    while extra and not extra[-1]: extra.pop()
+    return r + extra
+allv = {y: [row(s) for s in lst] for y, lst in d['years'].items()}
 h = open('stage.html', encoding='utf-8').read()
 h = h.replace('/*SONGS*/{}', json.dumps(allv, ensure_ascii=False, separators=(',', ':')))
 h = h.replace('/*SEED*/{}', json.dumps(d.get('seed', {}), separators=(',', ':')))
