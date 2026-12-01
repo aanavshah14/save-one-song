@@ -285,7 +285,7 @@ function fade(el,to,ms,then){
   setTimeout(()=>{if(el._ft===tk&&then)then()},ms+30);
 }
 let P=null,raf=0,tok=0,AUTO=null;
-const XF=1400; // crossfade length between songs (ms)
+const XF=400; // crossfade length between songs (ms)
 function cardOf(i){return document.querySelector(`.card[data-i="${i}"]`)}
 function clearCard(i,secs){const c=cardOf(i);if(c){c.classList.remove('play','paused');const pr=c.querySelector('.prog');if(pr)pr.style.width='0';const b=c.querySelector('.pl');if(b)b.innerHTML=PLAY+' '+secs+'s'}}
 function stopAudio(){
