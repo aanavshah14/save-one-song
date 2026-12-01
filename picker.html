@@ -275,7 +275,7 @@ $('#sort').addEventListener('change',e=>{F.sort=e.target.value;renderGrid()});
 $('#gen').addEventListener('change',e=>{F.gen=e.target.value;renderGrid()});
 $('#show').addEventListener('change',e=>{F.show=e.target.value;renderGrid()});
 $('#minst').addEventListener('change',e=>{F.minst=+e.target.value;renderGrid()});
-fetch('data/songs50.json').then(r=>r.json()).then(d=>{
+fetch('data/songs50.json?v=20261201-2',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR){CR={};for(const [y,ids] of Object.entries(d.seed||{}))CR[y]=ids.slice(0,10);saveCR()}
   else if(d.legacy){let ch=false;for(const y in CR){CR[y]=CR[y].map(id=>{if(d.legacy[id]){ch=true;return d.legacy[id]}return id}).filter(id=>(DATA[y]||[]).some(s=>s.id===id));}if(ch)saveCR()}
