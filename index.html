@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save One Song</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap">
+<style>
+/* VOICE: playful record-store game show, loud but tidy
+   IDEA: each year is a crate of 10 record sleeves; you rescue one
+   PICTURE: the crate itself — sleeves flip over, a vinyl slides out and spins while it plays
+   COLOUR and TYPE: sunflower yellow ground, near-black ink, hot pink accent; Archivo Black + Archivo
+   LAYOUT: giant year numeral, 57-year strip, 5x2 crate of sleeves, sticky action bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23a,#16120a);--ink:light-dark(#17130b,#fff2c4);--card:light-dark(#fffaf0,#251f12);--soft:light-dark(#f3c21c,#2e2714);--acc:#ff3d6e;--accInk:#fff;--mute:light-dark(#5a4d2a,#c9b98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3,.yr,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--card);padding:8px 14px;font-weight:800}
+button:focus-visible,.cell:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.btn-acc{background:var(--acc);color:var(--accInk);border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.btn-acc:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.link{border:0;background:none;text-decoration:underline;font-weight:600;padding:8px 6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{display:flex;justify-content:space-between;align-items:end;gap:16px;padding-top:22px;flex-wrap:wrap}
+.top h1{font-size:clamp(28px,4vw,40px)}
+.top p{margin:2px 0 0;color:var(--mute)}
+.count{font-weight:800;font-size:17px;white-space:nowrap}
+.strip{display:grid;grid-template-columns:repeat(57,minmax(0,1fr));gap:2px;margin:16px 0 4px}
+.cell{height:22px;border:1.5px solid var(--ink);border-radius:3px;background:transparent;padding:0;min-height:0;cursor:pointer}
+.cell.done{background:var(--ink)}.cell.skip{background:repeating-linear-gradient(45deg,transparent 0 3px,var(--ink) 3px 4px)}
+.cell.cur{background:var(--acc);border-color:var(--acc)}
+.dec{display:grid;grid-template-columns:repeat(57,minmax(0,1fr));font-size:13px;color:var(--mute);font-weight:600}
+.dec span{white-space:nowrap}
+.yearhead{display:flex;align-items:end;gap:clamp(16px,3vw,40px);margin:18px 0 18px;flex-wrap:wrap}
+.yr{font-size:clamp(84px,15vw,168px);letter-spacing:-.04em;line-height:.85}
+.phase{max-width:46ch;padding-bottom:8px}
+.phase b{display:inline-block;background:var(--ink);color:var(--bg);padding:3px 10px;border-radius:99px;font-size:14px;margin-bottom:6px}
+.phase p{margin:0}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.6vw,18px)}
+@media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.yr{font-size:96px}}
+.card{position:relative;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;box-shadow:4px 4px 0 var(--ink);transition:transform .15s}
+.card.sel{outline:4px solid var(--acc);outline-offset:-2px;transform:translateY(-4px)}
+.card.next{cursor:pointer}
+.card.next:hover{transform:translateY(-3px)}
+.sleeve{position:relative;aspect-ratio:1/1;width:100%}
+.disc{position:absolute;top:4%;left:8%;width:88%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--acc) 0 15%,#111 15.5% 17%,#1b1b1b 17.5% 100%);box-shadow:inset 0 0 0 2px #000;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 3px,rgba(255,255,255,.06) 3px 4px);mask:radial-gradient(circle,transparent 18%,#000 19%)}
+.cover{position:absolute;inset:0 12% 12% 0;border-radius:6px;overflow:hidden;border:2px solid var(--ink);background:var(--soft)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.back{position:absolute;inset:0;display:grid;place-items:center;background:repeating-linear-gradient(-45deg,var(--acc) 0 10px,#ff6b8f 10px 20px);color:#fff}
+.back span{font-family:"Archivo Black";font-size:clamp(34px,5vw,56px);text-shadow:3px 3px 0 var(--ink)}
+.ph{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:var(--mute);font-size:14px;text-align:center;padding:8px}
+.num{position:absolute;right:0;bottom:0;font-weight:800;font-size:13px;background:var(--ink);color:var(--card);border-radius:99px;padding:1px 8px}
+.card.play .disc{transform:translateX(16%);animation:spin 1.6s linear infinite}
+@keyframes spin{from{rotate:0deg}to{rotate:360deg}}
+.card.flip .cover{animation:flip .5s ease-out}
+@keyframes flip{from{transform:perspective(600px) rotateY(90deg)}to{transform:none}}
+.prog{position:absolute;left:0;bottom:-4px;height:4px;width:0;background:var(--acc);border-radius:2px}
+.meta h3{font-size:16px;line-height:1.2;font-family:Archivo,system-ui,sans-serif;font-weight:800;overflow-wrap:anywhere}
+.ytl{font-size:13px;color:var(--mute);font-weight:600}
+.meta p{margin:2px 0 0;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
+.acts button{flex:1 1 auto;padding:6px 8px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.acts svg{width:12px;height:12px;fill:currentColor;flex:none}
+.card.sel .pick{background:var(--acc);color:#fff}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);z-index:5}
+.bar .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));flex-wrap:wrap}
+.bar .msg{font-weight:600;flex:1 1 240px}
+.bar .link{color:var(--bg)}
+.bar .nav{display:flex;gap:6px;align-items:center}
+.bar .nav button:not(.btn-acc){background:transparent;color:var(--bg);border-color:var(--bg)}
+.deck{position:fixed;right:max(4vw,16px);bottom:92px;width:240px;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:#000;box-shadow:5px 5px 0 var(--ink);z-index:4;transition:transform .3s,opacity .3s}
+.deck.off{transform:translateY(16px);opacity:0;pointer-events:none}
+.deck iframe,.deck>div{width:100%;height:100%;display:block}
+.deck span{position:absolute;left:0;right:0;top:0;background:var(--acc);color:#fff;font-size:13px;font-weight:800;padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+@media(max-width:600px){.deck{width:170px;bottom:150px}}
+.toast{position:fixed;left:50%;bottom:90px;translate:-50% 0;background:var(--acc);color:#fff;font-weight:800;padding:10px 16px;border-radius:10px;border:2px solid var(--ink);opacity:0;pointer-events:none;transition:opacity .2s;z-index:6;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding:28px 0}
+@media(max-width:760px){.intro{grid-template-columns:minmax(0,1fr)}}
+.intro .big{font-size:clamp(44px,7vw,84px);letter-spacing:-.02em}
+.intro ol{padding-left:1.2em;margin:18px 0;max-width:52ch}.intro li{margin:6px 0}
+.intro .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hero{position:relative;aspect-ratio:1.15/1}
+.hero svg{width:100%;height:100%}
+.endhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin:22px 0}
+.endhead h2{font-size:clamp(36px,6vw,60px)}
+.mosaic{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.tile{position:relative;aspect-ratio:1;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--soft);cursor:pointer;padding:0;min-height:0}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile b{position:absolute;left:4px;top:4px;background:var(--ink);color:var(--card);font-size:13px;padding:0 6px;border-radius:4px}
+.tile i{position:absolute;inset:auto 0 0 0;font-style:normal;font-size:13px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;padding:14px 6px 4px;text-align:left;line-height:1.2}
+.tracks{columns:2 320px;column-gap:40px;margin:28px 0}
+.tracks h3{font-size:22px;margin:14px 0 6px;break-after:avoid}
+.tracks div{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;padding:3px 0;break-inside:avoid;border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+.tracks span{font-weight:800}
+.note{font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>Save One Song</h1><p>One favourite per year, 1970 to 2026.</p></div>
+    <div class="count" id="count"></div>
+  </header>
+  <nav class="strip" id="strip" aria-label="Years"></nav>
+  <div class="dec" id="dec" aria-hidden="true"></div>
+  <main id="app"></main>
+</div>
+<div class="bar" id="bar"></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="deck off" id="deck" aria-label="Now playing"><div id="ytp"></div><span id="deckLab"></span></div>
+
+<script>
+{
+// ---------- Song data: "Title~Artist" (optional "~seconds" to shift where the clip starts) ----------
+const SONGS={"1970":[["Bridge Over Troubled Water","Simon & Garfunkel","1970-0"],["(They Long to Be) Close to You","The Carpenters","1970-1"],["American Woman","The Guess Who","1970-2"],["Raindrops Keep Fallin' on My Head","B.J. Thomas","1970-3"],["War","Edwin Starr","1970-4"],["Ain't No Mountain High Enough","Diana Ross","1970-5"],["I'll Be There","The Jackson 5","1970-6"],["Get Ready","Rare Earth","1970-7"],["Let It Be","The Beatles","1970-8"],["Band of Gold","Freda Payne","1970-9"]],"1971":[["Joy to the World","Three Dog Night","1971-0"],["Maggie May/Reason to Believe","Rod Stewart","1971-1"],["It's Too Late/I Feel the Earth Move","Carole King","1971-2"],["One Bad Apple","The Osmonds","1971-3"],["How Can You Mend a Broken Heart","Bee Gees","1971-4"],["Indian Reservation (The Lament of the Cherokee Reservation Indian)","Raiders","1971-5"],["Go Away Little Girl","Donny Osmond","1971-6"],["Take Me Home, Country Roads","John Denver","1971-7"],["Just My Imagination (Running Away with Me)","The Temptations","1971-8"],["Knock Three Times","Tony Orlando and Dawn","1971-9"]],"1972":[["The First Time Ever I Saw Your Face","Roberta Flack","1972-0"],["Alone Again (Naturally)","Gilbert O'Sullivan","1972-1"],["American Pie","Don McLean","1972-2"],["Without You","Harry Nilsson","1972-3"],["The Candy Man","Sammy Davis Jr.","1972-4"],["I Gotcha","Joe Tex","1972-5"],["Lean on Me","Bill Withers","1972-6"],["Baby, Don't Get Hooked on Me","Mac Davis","1972-7"],["Brand New Key","Melanie","1972-8"],["Daddy Don't You Walk So Fast","Wayne Newton","1972-9"]],"1973":[["Tie a Yellow Ribbon Round the Ole Oak Tree","Tony Orlando and Dawn","1973-0"],["Bad, Bad Leroy Brown","Jim Croce","1973-1"],["Killing Me Softly with His Song","Roberta Flack","1973-2"],["Let's Get It On","Marvin Gaye","1973-3"],["My Love","Paul McCartney & Wings","1973-4"],["Why Me","Kris Kristofferson","1973-5"],["Crocodile Rock","Elton John","1973-6"],["Will It Go Round in Circles","Billy Preston","1973-7"],["You're So Vain","Carly Simon","1973-8"],["Touch Me in the Morning","Diana Ross","1973-9"]],"1974":[["The Way We Were","Barbra Streisand","1974-0"],["Seasons in the Sun","Terry Jacks","1974-1"],["Love's Theme","Love Unlimited Orchestra","1974-2"],["Come and Get Your Love","Redbone","1974-3"],["Dancing Machine","The Jackson 5","1974-4"],["The Loco-Motion","Grand Funk Railroad","1974-5"],["TSOP (The Sound of Philadelphia)","MFSB & The Three Degrees","1974-6"],["The Streak","Ray Stevens","1974-7"],["Bennie and the Jets","Elton John","1974-8"],["One Hell of a Woman","Mac Davis","1974-9"]],"1975":[["Love Will Keep Us Together","Captain & Tennille","1975-0"],["Rhinestone Cowboy","Glen Campbell","1975-1"],["Philadelphia Freedom","Elton John","1975-2"],["Before the Next Teardrop Falls","Freddy Fender","1975-3"],["My Eyes Adored You","Frankie Valli","1975-4"],["Some Kind of Wonderful","Grand Funk Railroad","1975-5"],["Shining Star","Earth, Wind & Fire","1975-6"],["Fame","David Bowie","1975-7"],["Laughter in the Rain","Neil Sedaka","1975-8"],["One of These Nights","Eagles","1975-9"]],"1976":[["Silly Love Songs","Wings","1976-0"],["Don't Go Breaking My Heart","Elton John & Kiki Dee","1976-1"],["Disco Lady","Johnnie Taylor","1976-2"],["December, 1963 (Oh, What a Night)","The Four Seasons","1976-3"],["Play That Funky Music","Wild Cherry","1976-4"],["Kiss and Say Goodbye","The Manhattans","1976-5"],["Love Machine","The Miracles","1976-6"],["50 Ways to Leave Your Lover","Paul Simon","1976-7"],["Love Is Alive","Gary Wright","1976-8"],["A Fifth of Beethoven","Walter Murphy & The Big Apple Band","1976-9"]],"1977":[["Tonight's the Night (Gonna Be Alright)","Rod Stewart","1977-0"],["I Just Want to Be Your Everything","Andy Gibb","1977-1"],["Best of My Love","The Emotions","1977-2"],["Evergreen (Love Theme from A Star Is Born)","Barbra Streisand","1977-3"],["Angel in Your Arms","Hot","1977-4"],["I Like Dreamin'","Kenny Nolan","1977-5"],["Don't Leave Me This Way","Thelma Houston","1977-6"],["(Your Love Has Lifted Me) Higher and Higher","Rita Coolidge","1977-7"],["Undercover Angel","Alan O'Day","1977-8"],["Torn Between Two Lovers","Mary MacGregor","1977-9"]],"1978":[["Shadow Dancing","Andy Gibb","1978-0"],["Night Fever","Bee Gees","1978-1"],["You Light Up My Life","Debby Boone","1978-2"],["Stayin' Alive","Bee Gees","1978-3"],["Kiss You All Over","Exile","1978-4"],["How Deep Is Your Love","Bee Gees","1978-5"],["Baby Come Back","Player","1978-6"],["(Love Is) Thicker Than Water","Andy Gibb","1978-7"],["Boogie Oogie Oogie","A Taste of Honey","1978-8"],["Three Times a Lady","Commodores","1978-9"]],"1979":[["My Sharona","The Knack","1979-0"],["Bad Girls","Donna Summer","1979-1"],["Le Freak","Chic","1979-2"],["Da Ya Think I'm Sexy?","Rod Stewart","1979-3"],["Reunited","Peaches & Herb","1979-4"],["I Will Survive","Gloria Gaynor","1979-5"],["Hot Stuff","Donna Summer","1979-6"],["Y.M.C.A.","Village People","1979-7"],["Ring My Bell","Anita Ward","1979-8"],["Sad Eyes","Robert John","1979-9"]],"1980":[["Call Me","Blondie","1980-0"],["Another Brick in the Wall, Part II","Pink Floyd","1980-1"],["Magic","Olivia Newton-John","1980-2"],["Rock with You","Michael Jackson","1980-3"],["Do That to Me One More Time","Captain & Tennille","1980-4"],["Crazy Little Thing Called Love","Queen","1980-5"],["Coming Up","Paul McCartney","1980-6"],["Funkytown","Lipps Inc.","1980-7"],["It's Still Rock and Roll to Me","Billy Joel","1980-8"],["The Rose","Bette Midler","1980-9"]],"1981":[["Bette Davis Eyes","Kim Carnes","1981-0"],["Endless Love","Diana Ross & Lionel Richie","1981-1"],["Lady","Kenny Rogers","1981-2"],["(Just Like) Starting Over","John Lennon","1981-3"],["Jessie's Girl","Rick Springfield","1981-4"],["Celebration","Kool & the Gang","1981-5"],["Kiss on My List","Daryl Hall & John Oates","1981-6"],["I Love a Rainy Night","Eddie Rabbitt","1981-7"],["9 To 5","Dolly Parton","1981-8"],["Keep on Loving You","REO Speedwagon","1981-9"]],"1982":[["Physical","Olivia Newton-John","1982-0"],["Eye of the Tiger","Survivor","1982-1"],["I Love Rock 'n Roll","Joan Jett & The Blackhearts","1982-2"],["Ebony and Ivory","Paul McCartney and Stevie Wonder","1982-3"],["Centerfold","The J. Geils Band","1982-4"],["Don't You Want Me","The Human League","1982-5"],["Jack & Diane","John Cougar","1982-6"],["Hurts So Good","John Cougar","1982-7"],["Abracadabra","Steve Miller Band","1982-8"],["Hard to Say I'm Sorry","Chicago","1982-9"]],"1983":[["Every Breath You Take","The Police","1983-0"],["Billie Jean","Michael Jackson","1983-1"],["Flashdance... What a Feeling","Irene Cara","1983-2"],["Down Under","Men at Work","1983-3"],["Beat It","Michael Jackson","1983-4"],["Total Eclipse of the Heart","Bonnie Tyler","1983-5"],["Maneater","Daryl Hall & John Oates","1983-6"],["Baby, Come to Me","Patti Austin and James Ingram","1983-7"],["Maniac","Michael Sembello","1983-8"],["Sweet Dreams (Are Made of This)","Eurythmics","1983-9"]],"1984":[["When Doves Cry","Prince","1984-0"],["What's Love Got to Do with It","Tina Turner","1984-1"],["Say, Say, Say","Paul McCartney and Michael Jackson","1984-2"],["Footloose","Kenny Loggins","1984-3"],["Against All Odds (Take a Look at Me Now)","Phil Collins","1984-4"],["Jump","Van Halen","1984-5"],["Hello","Lionel Richie","1984-6"],["Owner of a Lonely Heart","Yes","1984-7"],["Ghostbusters","Ray Parker Jr.","1984-8"],["Karma Chameleon","Culture Club","1984-9"]],"1985":[["Careless Whisper","George Michael","1985-0"],["Like a Virgin","Madonna","1985-1"],["Wake Me Up Before You Go-Go","Wham!","1985-2"],["I Want to Know What Love Is","Foreigner","1985-3"],["I Feel for You","Chaka Khan","1985-4"],["Out of Touch","Daryl Hall & John Oates","1985-5"],["Everybody Wants to Rule the World","Tears for Fears","1985-6"],["Money for Nothing","Dire Straits","1985-7"],["Crazy for You","Madonna","1985-8"],["Take On Me","a-ha","1985-9"]],"1986":[["That's What Friends Are For","Dionne and Friends (Dionne Warwick, Gladys Knight, Elton John and Stevie Wonder)","1986-0"],["Say You, Say Me","Lionel Richie","1986-1"],["I Miss You","Klymaxx","1986-2"],["On My Own","Patti LaBelle and Michael McDonald","1986-3"],["Broken Wings","Mr. Mister","1986-4"],["How Will I Know","Whitney Houston","1986-5"],["Party All the Time","Eddie Murphy","1986-6"],["Burning Heart","Survivor","1986-7"],["Kyrie","Mr. Mister","1986-8"],["Addicted to Love","Robert Palmer","1986-9"]],"1987":[["Walk Like an Egyptian","The Bangles","1987-0"],["Alone","Heart","1987-1"],["Shake You Down","Gregory Abbott","1987-2"],["I Wanna Dance with Somebody (Who Loves Me)","Whitney Houston","1987-3"],["Nothing's Gonna Stop Us Now","Starship","1987-4"],["C'est la Vie","Robbie Nevil","1987-5"],["Here I Go Again","Whitesnake","1987-6"],["The Way It Is","Bruce Hornsby and the Range","1987-7"],["Shakedown","Bob Seger","1987-8"],["Livin' on a Prayer","Bon Jovi","1987-9"]],"1988":[["Faith","George Michael","1988-0"],["Need You Tonight","INXS","1988-1"],["Got My Mind Set on You","George Harrison","1988-2"],["Never Gonna Give You Up","Rick Astley","1988-3"],["Sweet Child o' Mine","Guns N' Roses","1988-4"],["So Emotional","Whitney Houston","1988-5"],["Heaven Is a Place on Earth","Belinda Carlisle","1988-6"],["Could've Been","Tiffany","1988-7"],["Hands to Heaven","Breathe","1988-8"],["Roll with It","Steve Winwood","1988-9"]],"1989":[["Look Away","Chicago","1989-0"],["My Prerogative","Bobby Brown","1989-1"],["Every Rose Has Its Thorn","Poison","1989-2"],["Straight Up","Paula Abdul","1989-3"],["Miss You Much","Janet Jackson","1989-4"],["Cold Hearted","Paula Abdul","1989-5"],["Wind Beneath My Wings","Bette Midler","1989-6"],["Girl You Know It's True","Milli Vanilli","1989-7"],["Baby, I Love Your Way/Freebird Medley","Will to Power","1989-8"],["Giving You the Best That I Got","Anita Baker","1989-9"]],"1990":[["Hold On","Wilson Phillips","1990-0"],["It Must Have Been Love","Roxette","1990-1"],["Nothing Compares 2 U","Sinéad O'Connor","1990-2"],["Poison","Bell Biv DeVoe","1990-3"],["Vogue","Madonna","1990-4"],["Vision of Love","Mariah Carey","1990-5"],["Another Day in Paradise","Phil Collins","1990-6"],["Hold On","En Vogue","1990-7"],["Cradle of Love","Billy Idol","1990-8"],["Blaze of Glory","Jon Bon Jovi","1990-9"]],"1991":[["(Everything I Do) I Do It for You","Bryan Adams","1991-0"],["I Wanna Sex You Up","Color Me Badd","1991-1"],["Gonna Make You Sweat (Everybody Dance Now)","C+C Music Factory","1991-2"],["Rush Rush","Paula Abdul","1991-3"],["One More Try","Timmy T","1991-4"],["Unbelievable","EMF","1991-5"],["More Than Words","Extreme","1991-6"],["I Like the Way (The Kissing Game)","Hi-Five","1991-7"],["The First Time","Surface","1991-8"],["Baby Baby","Amy Grant","1991-9"]],"1992":[["End of the Road","Boyz II Men","1992-0"],["Baby Got Back","Sir Mix-a-Lot","1992-1"],["Jump","Kris Kross","1992-2"],["Save the Best for Last","Vanessa Williams","1992-3"],["Baby-Baby-Baby","TLC","1992-4"],["Tears in Heaven","Eric Clapton","1992-5"],["My Lovin' (You're Never Gonna Get It)","En Vogue","1992-6"],["Under the Bridge","Red Hot Chili Peppers","1992-7"],["All 4 Love","Color Me Badd","1992-8"],["Just Another Day","Jon Secada","1992-9"]],"1993":[["I Will Always Love You","Whitney Houston","1993-0"],["Whoomp! (There It Is)","Tag Team","1993-1"],["Can't Help Falling in Love","UB40","1993-2"],["That's the Way Love Goes","Janet Jackson","1993-3"],["Freak Me","Silk","1993-4"],["Weak","SWV","1993-5"],["If I Ever Fall in Love","Shai","1993-6"],["Dreamlover","Mariah Carey","1993-7"],["Rump Shaker","Wreckx-n-Effect","1993-8"],["Informer","Snow","1993-9"]],"1994":[["The Sign","Ace of Base","1994-0"],["I Swear","All-4-One","1994-1"],["I'll Make Love to You","Boyz II Men","1994-2"],["The Power of Love","Celine Dion","1994-3"],["Hero","Mariah Carey","1994-4"],["Stay (I Missed You)","Lisa Loeb and Nine Stories","1994-5"],["Breathe Again","Toni Braxton","1994-6"],["All for Love","Bryan Adams, Rod Stewart and Sting","1994-7"],["All That She Wants","Ace of Base","1994-8"],["Don't Turn Around","Ace of Base","1994-9"]],"1995":[["Gangsta's Paradise","Coolio ft. L.V.","1995-0"],["Waterfalls","TLC","1995-1"],["Creep","TLC","1995-2"],["Kiss from a Rose","Seal","1995-3"],["On Bended Knee","Boyz II Men","1995-4"],["Another Night","Real McCoy","1995-5"],["Fantasy","Mariah Carey","1995-6"],["Take a Bow","Madonna","1995-7"],["Don't Take It Personal (Just One of Dem Days)","Monica","1995-8"],["This Is How We Do It","Montell Jordan","1995-9"]],"1996":[["Macarena (Bayside Boys Mix)","Los del Río","1996-0"],["One Sweet Day","Mariah Carey and Boyz II Men","1996-1"],["Because You Loved Me","Celine Dion","1996-2"],["Nobody Knows","The Tony Rich Project","1996-3"],["Always Be My Baby","Mariah Carey","1996-4"],["Give Me One Reason","Tracy Chapman","1996-5"],["Tha Crossroads","Bone Thugs-n-Harmony","1996-6"],["I Love You Always Forever","Donna Lewis","1996-7"],["You're Makin' Me High / Let It Flow","Toni Braxton","1996-8"],["Twisted","Keith Sweat","1996-9"]],"1997":[["Candle in the Wind 1997 / Something About the Way You Look Tonight","Elton John","1997-0"],["You Were Meant for Me / Foolish Games","Jewel","1997-1"],["I'll Be Missing You","Puff Daddy and Faith Evans ft. 112","1997-2"],["Un-Break My Heart","Toni Braxton","1997-3"],["Can't Nobody Hold Me Down","Puff Daddy ft. Mase","1997-4"],["I Believe I Can Fly","R. Kelly","1997-5"],["Don't Let Go (Love)","En Vogue","1997-6"],["Return of the Mack","Mark Morrison","1997-7"],["How Do I Live","LeAnn Rimes","1997-8"],["Wannabe","Spice Girls","1997-9"]],"1998":[["Too Close","Next","1998-0"],["The Boy Is Mine","Brandy and Monica","1998-1"],["You're Still the One","Shania Twain","1998-2"],["Truly Madly Deeply","Savage Garden","1998-3"],["How Do I Live","LeAnn Rimes","1998-4"],["Together Again","Janet","1998-5"],["All My Life","K-Ci & JoJo","1998-6"],["Candle in the Wind 1997 / Something About the Way You Look Tonight","Elton John","1998-7"],["Nice & Slow","Usher","1998-8"],["I Don't Want to Wait","Paula Cole","1998-9"]],"1999":[["Believe","Cher","1999-0"],["No Scrubs","TLC","1999-1"],["Angel of Mine","Monica","1999-2"],["Heartbreak Hotel","Whitney Houston ft. Faith Evans and Kelly Price","1999-3"],["...Baby One More Time","Britney Spears","1999-4"],["Kiss Me","Sixpence None the Richer","1999-5"],["Genie in a Bottle","Christina Aguilera","1999-6"],["Every Morning","Sugar Ray","1999-7"],["Nobody's Supposed to Be Here","Deborah Cox","1999-8"],["Livin' la Vida Loca","Ricky Martin","1999-9"]],"2000":[["Breathe","Faith Hill","2000-0"],["Smooth","Santana ft. Rob Thomas","2000-1"],["Maria Maria","Santana ft. The Product G&B","2000-2"],["I Wanna Know","Joe","2000-3"],["Everything You Want","Vertical Horizon","2000-4"],["Say My Name","Destiny's Child","2000-5"],["I Knew I Loved You","Savage Garden","2000-6"],["Amazed","Lonestar","2000-7"],["Bent","Matchbox Twenty","2000-8"],["He Wasn't Man Enough","Toni Braxton","2000-9"]],"2001":[["Hanging by a Moment","Lifehouse","2001-0"],["Fallin'","Alicia Keys","2001-1"],["All for You","Janet","2001-2"],["Drops of Jupiter (Tell Me)","Train","2001-3"],["I'm Real (Murder Remix)","Jennifer Lopez ft. Ja Rule","2001-4"],["If You're Gone","Matchbox Twenty","2001-5"],["Let Me Blow Ya Mind","Eve ft. Gwen Stefani","2001-6"],["Thank You","Dido","2001-7"],["Again","Lenny Kravitz","2001-8"],["Independent Women Part I","Destiny's Child","2001-9"]],"2002":[["How You Remind Me","Nickelback","2002-0"],["Foolish","Ashanti","2002-1"],["Hot in Herre","Nelly","2002-2"],["Dilemma","Nelly ft. Kelly Rowland","2002-3"],["Wherever You Will Go","The Calling","2002-4"],["A Thousand Miles","Vanessa Carlton","2002-5"],["In the End","Linkin Park","2002-6"],["What's Luv?","Fat Joe ft. Ashanti","2002-7"],["U Got It Bad","Usher","2002-8"],["Blurry","Puddle of Mudd","2002-9"]],"2003":[["In da Club","50 Cent","2003-0"],["Ignition (Remix)","R. Kelly","2003-1"],["Get Busy","Sean Paul","2003-2"],["Crazy in Love","Beyoncé ft. Jay-Z","2003-3"],["When I'm Gone","3 Doors Down","2003-4"],["Unwell","Matchbox Twenty","2003-5"],["Right Thurr","Chingy","2003-6"],["Miss You","Aaliyah","2003-7"],["Picture","Kid Rock ft. Sheryl Crow or Allison Moorer","2003-8"],["Bring Me to Life","Evanescence ft. Paul McCoy","2003-9"]],"2004":[["Yeah!","Usher ft. Lil Jon and Ludacris","2004-0"],["Burn","Usher","2004-1"],["If I Ain't Got You","Alicia Keys","2004-2"],["This Love","Maroon 5","2004-3"],["The Way You Move","OutKast ft. Sleepy Brown","2004-4"],["The Reason","Hoobastank","2004-5"],["I Don't Wanna Know","Mario Winans ft. Enya and P. Diddy","2004-6"],["Hey Ya!","OutKast","2004-7"],["Goodies","Ciara ft. Petey Pablo","2004-8"],["Lean Back","Terror Squad ft. Fat Joe and Remy Ma","2004-9"]],"2005":[["We Belong Together","Mariah Carey","2005-0"],["Hollaback Girl","Gwen Stefani","2005-1"],["Let Me Love You","Mario","2005-2"],["Since U Been Gone","Kelly Clarkson","2005-3"],["1, 2 Step","Ciara ft. Missy Elliott","2005-4"],["Gold Digger","Kanye West ft. Jamie Foxx","2005-5"],["Boulevard of Broken Dreams","Green Day","2005-6"],["Candy Shop","50 Cent ft. Olivia","2005-7"],["Don't Cha","The Pussycat Dolls ft. Busta Rhymes","2005-8"],["Behind These Hazel Eyes","Kelly Clarkson","2005-9"]],"2006":[["Bad Day","Daniel Powter","2006-0"],["Temperature","Sean Paul","2006-1"],["Promiscuous","Nelly Furtado ft. Timbaland","2006-2"],["You're Beautiful","James Blunt","2006-3"],["Hips Don't Lie","Shakira ft. Wyclef Jean","2006-4"],["Unwritten","Natasha Bedingfield","2006-5"],["Crazy","Gnarls Barkley","2006-6"],["Ridin'","Chamillionaire ft. Krayzie Bone","2006-7"],["SexyBack","Justin Timberlake ft. Timbaland","2006-8"],["Check on It","Beyoncé ft. Slim Thug","2006-9"]],"2007":[["Irreplaceable","Beyoncé","2007-0"],["Umbrella","Rihanna ft. Jay-Z","2007-1"],["The Sweet Escape","Gwen Stefani ft. Akon","2007-2"],["Big Girls Don't Cry","Fergie","2007-3"],["Buy U a Drank (Shawty Snappin')","T-Pain ft. Yung Joc","2007-4"],["Before He Cheats","Carrie Underwood","2007-5"],["Hey There Delilah","Plain White T's","2007-6"],["I Wanna Love You","Akon ft. Snoop Dogg","2007-7"],["Say It Right","Nelly Furtado","2007-8"],["Glamorous","Fergie ft. Ludacris","2007-9"]],"2008":[["Low","Flo Rida ft. T-Pain","2008-0"],["Bleeding Love","Leona Lewis","2008-1"],["No One","Alicia Keys","2008-2"],["Lollipop","Lil Wayne ft. Static Major","2008-3"],["Apologize","OneRepublic","2008-4"],["No Air","Jordin Sparks and Chris Brown","2008-5"],["Love Song","Sara Bareilles","2008-6"],["Love in This Club","Usher ft. Young Jeezy","2008-7"],["With You","Chris Brown","2008-8"],["Forever","Chris Brown","2008-9"]],"2009":[["Boom Boom Pow","The Black Eyed Peas","2009-0"],["Poker Face","Lady Gaga","2009-1"],["Just Dance","Lady Gaga ft. Colby O'Donis","2009-2"],["I Gotta Feeling","The Black Eyed Peas","2009-3"],["Love Story","Taylor Swift","2009-4"],["Right Round","Flo Rida","2009-5"],["I'm Yours","Jason Mraz","2009-6"],["Single Ladies (Put a Ring on It)","Beyoncé","2009-7"],["Heartless","Kanye West","2009-8"],["Gives You Hell","The All-American Rejects","2009-9"]],"2010":[["Tik Tok","Kesha","2010-0"],["Need You Now","Lady Antebellum","2010-1"],["Hey, Soul Sister","Train","2010-2"],["California Gurls","Katy Perry ft. Snoop Dogg","2010-3"],["OMG","Usher ft. will.i.am","2010-4"],["Airplanes","B.o.B ft. Hayley Williams","2010-5"],["Love the Way You Lie","Eminem ft. Rihanna","2010-6"],["Bad Romance","Lady Gaga","2010-7"],["Dynamite","Taio Cruz","2010-8"],["Break Your Heart","Taio Cruz ft. Ludacris","2010-9"]],"2011":[["Rolling in the Deep","Adele","2011-0"],["Party Rock Anthem","LMFAO ft. Lauren Bennett and GoonRock","2011-1"],["Firework","Katy Perry","2011-2"],["E.T.","Katy Perry ft. Kanye West","2011-3"],["Give Me Everything","Pitbull ft. Ne-Yo, Afrojack and Nayer","2011-4"],["Grenade","Bruno Mars","2011-5"],["Fuck You (Forget You)","CeeLo Green","2011-6"],["Super Bass","Nicki Minaj","2011-7"],["Moves like Jagger","Maroon 5 ft. Christina Aguilera","2011-8"],["Just Can't Get Enough","The Black Eyed Peas","2011-9"]],"2012":[["Somebody That I Used to Know","Gotye ft. Kimbra","2012-0"],["Call Me Maybe","Carly Rae Jepsen","2012-1"],["We Are Young","Fun ft. Janelle Monáe","2012-2"],["Payphone","Maroon 5 ft. Wiz Khalifa","2012-3"],["Lights","Ellie Goulding","2012-4"],["Glad You Came","The Wanted","2012-5"],["Stronger (What Doesn't Kill You)","Kelly Clarkson","2012-6"],["We Found Love","Rihanna ft. Calvin Harris","2012-7"],["Starships","Nicki Minaj","2012-8"],["What Makes You Beautiful","One Direction","2012-9"]],"2013":[["Thrift Shop","Macklemore & Ryan Lewis ft. Wanz","2013-0"],["Blurred Lines","Robin Thicke ft. T.I. and Pharrell Williams","2013-1"],["Radioactive","Imagine Dragons","2013-2"],["Harlem Shake","Baauer","2013-3"],["Can't Hold Us","Macklemore & Ryan Lewis ft. Ray Dalton","2013-4"],["Mirrors","Justin Timberlake","2013-5"],["Just Give Me a Reason","Pink ft. Nate Ruess","2013-6"],["When I Was Your Man","Bruno Mars","2013-7"],["Cruise","Florida Georgia Line ft. Nelly","2013-8"],["Roar","Katy Perry","2013-9"]],"2014":[["Happy","Pharrell Williams","2014-0"],["Dark Horse","Katy Perry ft. Juicy J","2014-1"],["All of Me","John Legend","2014-2"],["Fancy","Iggy Azalea ft. Charli XCX","2014-3"],["Counting Stars","OneRepublic","2014-4"],["Talk Dirty","Jason Derulo ft. 2 Chainz","2014-5"],["Rude","Magic!","2014-6"],["All About That Bass","Meghan Trainor","2014-7"],["Problem","Ariana Grande ft. Iggy Azalea","2014-8"],["Stay with Me","Sam Smith","2014-9"]],"2015":[["Uptown Funk","Mark Ronson ft. Bruno Mars","2015-0"],["Thinking Out Loud","Ed Sheeran","2015-1"],["See You Again","Wiz Khalifa ft. Charlie Puth","2015-2"],["Trap Queen","Fetty Wap","2015-3"],["Sugar","Maroon 5","2015-4"],["Shut Up and Dance","Walk the Moon","2015-5"],["Blank Space","Taylor Swift","2015-6"],["Watch Me","Silentó","2015-7"],["Earned It","The Weeknd","2015-8"],["The Hills","The Weeknd","2015-9"]],"2016":[["Love Yourself","Justin Bieber","2016-0"],["Sorry","Justin Bieber","2016-1"],["One Dance","Drake ft. Wizkid and Kyla","2016-2"],["Work","Rihanna ft. Drake","2016-3"],["Stressed Out","Twenty One Pilots","2016-4"],["Panda","Desiigner","2016-5"],["Hello","Adele","2016-6"],["Don't Let Me Down","The Chainsmokers ft. Daya","2016-7"],["Can't Stop the Feeling!","Justin Timberlake","2016-8"],["Closer","The Chainsmokers ft. Halsey","2016-9"]],"2017":[["Shape of You","Ed Sheeran","2017-0"],["Despacito (Remix)","Luis Fonsi and Daddy Yankee ft. Justin Bieber","2017-1"],["That's What I Like","Bruno Mars","2017-2"],["Humble","Kendrick Lamar","2017-3"],["Something Just Like This","The Chainsmokers and Coldplay","2017-4"],["Bad and Boujee","Migos ft. Lil Uzi Vert","2017-5"],["Closer","The Chainsmokers ft. Halsey","2017-6"],["Body Like a Back Road","Sam Hunt","2017-7"],["Believer","Imagine Dragons","2017-8"],["Congratulations","Post Malone ft. Quavo","2017-9"]],"2018":[["God's Plan","Drake","2018-0"],["Perfect","Ed Sheeran","2018-1"],["Meant to Be","Bebe Rexha ft. Florida Georgia Line","2018-2"],["Havana","Camila Cabello ft. Young Thug","2018-3"],["Rockstar","Post Malone ft. 21 Savage","2018-4"],["Psycho","Post Malone ft. Ty Dolla Sign","2018-5"],["I Like It","Cardi B, Bad Bunny and J Balvin","2018-6"],["The Middle","Zedd, Maren Morris and Grey","2018-7"],["In My Feelings","Drake","2018-8"],["Girls Like You","Maroon 5 ft. Cardi B","2018-9"]],"2019":[["Old Town Road","Lil Nas X ft. Billy Ray Cyrus","2019-0"],["Sunflower","Post Malone and Swae Lee","2019-1"],["Without Me","Halsey","2019-2"],["Bad Guy","Billie Eilish","2019-3"],["Wow","Post Malone","2019-4"],["Happier","Marshmello and Bastille","2019-5"],["7 Rings","Ariana Grande","2019-6"],["Talk","Khalid","2019-7"],["Sicko Mode","Travis Scott","2019-8"],["Sucker","Jonas Brothers","2019-9"]],"2020":[["Blinding Lights","The Weeknd","2020-0"],["Circles","Post Malone","2020-1"],["The Box","Roddy Ricch","2020-2"],["Don't Start Now","Dua Lipa","2020-3"],["Rockstar","DaBaby ft. Roddy Ricch","2020-4"],["Adore You","Harry Styles","2020-5"],["Life Is Good","Future ft. Drake","2020-6"],["Memories","Maroon 5","2020-7"],["The Bones","Maren Morris","2020-8"],["Someone You Loved","Lewis Capaldi","2020-9"]],"2021":[["Levitating","Dua Lipa","2021-0"],["Save Your Tears","The Weeknd and Ariana Grande","2021-1"],["Blinding Lights","The Weeknd","2021-2"],["Mood","24kGoldn ft. Iann Dior","2021-3"],["Good 4 U","Olivia Rodrigo","2021-4"],["Kiss Me More","Doja Cat ft. SZA","2021-5"],["Leave the Door Open","Silk Sonic (Bruno Mars and Anderson .Paak)","2021-6"],["Drivers License","Olivia Rodrigo","2021-7"],["Montero (Call Me by Your Name)","Lil Nas X","2021-8"],["Peaches","Justin Bieber ft. Daniel Caesar and Giveon","2021-9"]],"2022":[["Heat Waves","Glass Animals","2022-0"],["As It Was","Harry Styles","2022-1"],["Stay","The Kid Laroi and Justin Bieber","2022-2"],["Easy on Me","Adele","2022-3"],["Shivers","Ed Sheeran","2022-4"],["First Class","Jack Harlow","2022-5"],["Big Energy","Latto","2022-6"],["Ghost","Justin Bieber","2022-7"],["Super Gremlin","Kodak Black","2022-8"],["Cold Heart (Pnau Remix)","Elton John and Dua Lipa","2022-9"]],"2023":[["Last Night","Morgan Wallen","2023-0"],["Flowers","Miley Cyrus","2023-1"],["Kill Bill","SZA","2023-2"],["Anti-Hero","Taylor Swift","2023-3"],["Creepin'","Metro Boomin, the Weeknd and 21 Savage","2023-4"],["Calm Down","Rema and Selena Gomez","2023-5"],["Die for You","The Weeknd and Ariana Grande","2023-6"],["Fast Car","Luke Combs","2023-7"],["Snooze","SZA","2023-8"],["I'm Good (Blue)","David Guetta and Bebe Rexha","2023-9"]],"2024":[["Lose Control","Teddy Swims","2024-0"],["A Bar Song (Tipsy)","Shaboozey","2024-1"],["Beautiful Things","Benson Boone","2024-2"],["I Had Some Help","Post Malone ft. Morgan Wallen","2024-3"],["Lovin on Me","Jack Harlow","2024-4"],["Not Like Us","Kendrick Lamar","2024-5"],["Espresso","Sabrina Carpenter","2024-6"],["Million Dollar Baby","Tommy Richman","2024-7"],["I Remember Everything","Zach Bryan ft. Kacey Musgraves","2024-8"],["Too Sweet","Hozier","2024-9"]],"2025":[["Die with a Smile","Lady Gaga and Bruno Mars","2025-0"],["Luther","Kendrick Lamar and SZA","2025-1"],["A Bar Song (Tipsy)","Shaboozey","2025-2"],["Lose Control","Teddy Swims","2025-3"],["Birds of a Feather","Billie Eilish","2025-4"],["Beautiful Things","Benson Boone","2025-5"],["Ordinary","Alex Warren","2025-6"],["I Had Some Help","Post Malone ft. Morgan Wallen","2025-7"],["APT.","Rosé and Bruno Mars","2025-8"],["Pink Pony Club","Chappell Roan","2025-9"]],"2026":[["Choosin' Texas","Ella Langley","2026-0"],["Man I Need","Olivia Dean","2026-1"],["I Just Might","Bruno Mars","2026-2"],["So Easy (To Fall in Love)","Olivia Dean","2026-3"],["The Fate of Ophelia","Taylor Swift","2026-4"],["Golden","Huntrix: Ejae, Audrey Nuna and Rei Ami","2026-5"],["Ordinary","Alex Warren","2026-6"],["Dracula","Tame Impala and Jennie","2026-7"],["Be Her","Ella Langley","2026-8"],["Folded","Kehlani","2026-9"]]};
+const YEARS=Object.keys(SONGS).map(Number);
+const DATA={};
+for(const y of YEARS)DATA[y]=SONGS[y].map(([t,a,k],i)=>({t,a,k,y,i}));
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+const PLAY='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0l9 5-9 5z"/></svg>';
+const STOP='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1h8v8H1z"/></svg>';
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let toastT;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)};
+
+// ---------- state ----------
+const S=Object.assign({view:'intro',year:1970,picks:{},rev:{}},store.get('sos-v1',{}));
+S.view=S.view==='end'?'end':'intro';
+let sel=null,justRev=-1;
+const save=()=>store.set('sos-v1',{year:S.year,picks:S.picks,rev:S.rev,view:S.view});
+const savedCount=()=>YEARS.filter(y=>S.picks[y]>=0).length;
+
+// ---------- YouTube clips: "year-index": [videoId, startSecond] (start = YouTube's most-replayed moment) ----------
+const CLIPS={"1970-1":["NpQRsXrduc8",60],"1970-0":["4G-YQA_bsOU",231],"1970-2":["9uf6EY2BZBw",79],"1970-4":["hZJRJpbGkG4",17],"1970-3":["sySlY1XKlhM",29],"1970-5":["sXToX2rVmPM",60],"1970-6":["Bjb5vhazFio",60],"1970-7":["EFuuGJt9ZHQ",19],"1970-8":["CGj85pVzRJs",18],"1970-9":["daxiMb0rITA",23],"1971-0":["EVcpKjXYa5c",16],"1971-1":["EOl7dh7a-6g",44],"1971-2":["VkKxmnrRVHo",22],"1971-3":["S7pGsnd41XQ",35],"1971-4":["kL9wJAND1WI",27],"1971-5":["21ixwIaN7qw",38],"1971-6":["A_RfguOnMLA",62],"1971-7":["1vrEljMfXYo",30],"1971-8":["M5Z9-QCmZyw",19],"1971-9":["iUUv9S3LKII",34],"1972-0":["VqW-eO3jTVU",38],"1972-1":["gU3ubk8u7dA",16],"1972-2":["y5ecvBaqHBk",137],"1972-3":["8dnUv3DUP4E",129],"1972-4":["fq7WX5oINAQ",25],"1972-5":["dOaeIflrKBY",48],"1972-6":["fOZ-MySzAac",50],"1972-7":["JZwiIiWBx24",59],"1972-8":["lKcpodt0YCU",29],"1972-9":["U5EESSLuzqA",164]};
+const clip=s=>{const c=CLIPS[s.k];return c?{v:c[0],st:c[1]}:null};
+// Cover art: the single/album cover from the song's Wikipedia article, looked up when a year opens and remembered.
+const artCache=store.get('sos-art',{});
+const cover=s=>artCache[s.k]||(CLIPS[s.k]?`https://i.ytimg.com/vi/${CLIPS[s.k][0]}/hqdefault.jpg`:'');
+const yearLinks={},artBusy={};
+async function loadArt(y){
+  if(!DATA[y]||DATA[y].every(s=>s.k in artCache)||artBusy[y])return;
+  artBusy[y]=true;
+  try{
+    if(!yearLinks[y]){
+      const j=await (await fetch(`https://en.wikipedia.org/w/api.php?action=parse&page=Billboard_Year-End_Hot_100_singles_of_${y}&prop=text&format=json&formatversion=2&origin=*`)).json();
+      const doc=new DOMParser().parseFromString(j.parse.text,'text/html');
+      const tbl=[...doc.querySelectorAll('table.wikitable')].find(t=>/Title/i.test(t.rows[0]?.textContent||''));
+      const links=[];
+      for(let r=1;r<=20&&tbl&&r<tbl.rows.length;r++){const c=[...tbl.rows[r].cells].find(c=>/^\s*["“]/.test(c.textContent));const a=c&&c.querySelector('a[href*="/wiki/"]');links.push(a?decodeURIComponent(a.getAttribute('href').replace(/^.*\/wiki\//,'').replace(/#.*$/,'')):null)}
+      yearLinks[y]=links;
+    }
+    for(const s of DATA[y]){
+      if(s.k in artCache)continue;
+      const t=yearLinks[y][+s.k.split('-')[1]];
+      let img='';
+      if(t){try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t));if(!r.ok)continue;img=(await r.json()).thumbnail?.source||''}catch{continue}}
+      artCache[s.k]=img;store.set('sos-art',artCache);
+      if(S.view==='year'&&S.year===y)renderCard(s.i);
+    }
+  }catch(e){}
+  artBusy[y]=false;
+}
+function prefetchArt(y){loadArt(y).then(()=>{const i=YEARS.indexOf(y);if(i>=0&&YEARS[i+1])loadArt(YEARS[i+1])})}
+const ytSearch=s=>'https://www.youtube.com/results?search_query='+encodeURIComponent(s.t+' '+s.a);
+function prefetch(y){prefetchArt(y)}
+
+// ---------- player ----------
+let yp=null,ypReady=false,P=null,raf=0,tok=0,hideT;
+window.onYouTubeIframeAPIReady=()=>{
+  yp=new YT.Player('ytp',{width:'100%',height:'100%',host:'https://www.youtube-nocookie.com',
+    playerVars:{playsinline:1,controls:0,disablekb:1,rel:0,fs:0,iv_load_policy:3,origin:location.origin},
+    events:{onReady:()=>{ypReady=true},onError:e=>{if(P){const t=DATA[P.y][P.i].t;stopAudio();toast(`“${t}” can't play here. Try the YouTube link on its card.`)}}}});
+};
+const ytTag=document.createElement('script');ytTag.src='https://www.youtube.com/iframe_api';ytTag.onerror=()=>toast('Could not load YouTube. Check your connection.');document.head.appendChild(ytTag);
+const deck=$('#deck');
+function stopAudio(){
+  tok++;cancelAnimationFrame(raf);
+  if(P){const c=document.querySelector(`.card[data-i="${P.i}"]`);if(c){c.classList.remove('play');const pr=c.querySelector('.prog');if(pr)pr.style.width='0';const b=c.querySelector('.pl');if(b)b.innerHTML=PLAY+' '+P.secs+'s'}}
+  P=null;
+  if(ypReady){try{yp.pauseVideo();yp.setVolume(100)}catch{}}
+  clearTimeout(hideT);hideT=setTimeout(()=>{if(!P)deck.classList.add('off')},700);
+}
+function play(i,secs){
+  const y=S.year,s=DATA[y][i];
+  if(P&&P.i===i){stopAudio();return}
+  stopAudio();
+  const c=clip(s);
+  if(!c){toast('No clip for this one yet. Use its YouTube link.');return}
+  if(!ypReady){toast('The player is still loading. Try again in a second.');return}
+  const my=++tok;
+  P={i,secs,y,acc:0,last:0,started:false};
+  try{yp.unMute();yp.setVolume(100);yp.loadVideoById({videoId:c.v,startSeconds:c.st})}catch{}
+  clearTimeout(hideT);deck.classList.remove('off');$('#deckLab').textContent=`${s.t} · ${s.a}`;
+  const card=document.querySelector(`.card[data-i="${i}"]`);
+  if(card){card.classList.add('play');const b=card.querySelector('.pl');if(b)b.innerHTML=STOP+' Stop'}
+  setTimeout(()=>{if(my===tok&&P&&!P.started)toast('Still loading… on a phone, tap the video once to turn sound on.')},3500);
+  const len=secs*1000;
+  const tick=now=>{
+    if(my!==tok)return;
+    let st=-1;try{st=yp.getPlayerState()}catch{}
+    if(st===1){if(!P.started){P.started=true;P.last=now}P.acc+=now-P.last}
+    P.last=now;
+    const f=Math.min(1,P.acc/len);
+    const pr=document.querySelector(`.card[data-i="${i}"] .prog`);if(pr)pr.style.width=(f*100)+'%';
+    if(len-P.acc<500){try{yp.setVolume(Math.max(0,Math.round(100*(len-P.acc)/500)))}catch{}}
+    if(P.acc>=len||st===0){stopAudio();return}
+    raf=requestAnimationFrame(tick);
+  };
+  raf=requestAnimationFrame(tick);
+}
+
+// ---------- rendering ----------
+function renderStrip(){
+  $('#strip').innerHTML=YEARS.map(y=>{const p=S.picks[y];const cls=(S.view==='year'&&y===S.year)?'cur':p>=0?'done':p===-1?'skip':'';const lab=p>=0?`${y}: ${DATA[y][p].t}`:p===-1?`${y}: skipped`:`${y}`;return`<button class="cell ${cls}" data-y="${y}" title="${esc(lab)}" aria-label="${esc(lab)}"></button>`}).join('');
+  $('#dec').innerHTML=YEARS.map(y=>`<span>${y%10===0?"'"+String(y).slice(2):''}</span>`).join('');
+  $('#count').textContent=`${savedCount()} of ${YEARS.length} saved`;
+}
+function cardHTML(i){
+  const y=S.year,s=DATA[y][i],r=S.rev[y]||0,shown=i<r,final=r>=10;
+  const m=clip(s);
+  const isSel=sel===i||(sel===null&&S.picks[y]===i);
+  const isNext=!shown&&i===r;
+  let cv;
+  if(!shown)cv=`<div class="back"><span>${i+1}</span></div>`;
+  else if(cover(s))cv=`<img src="${esc(cover(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+  else cv=`<div class="ph">No cover</div>`;
+  const secs=final?10:5;
+  const acts=shown?`<div class="acts"><button class="pl" data-i="${i}" aria-label="Play ${secs} seconds of ${esc(s.t)}">${PLAY} ${secs}s</button>${final?`<button class="pick" data-i="${i}">${isSel?'Saved':'Save'}</button>`:''}</div>`:'';
+  return`<article class="card${shown?'':' hid'}${isSel&&final?' sel':''}${isNext?' next':''}${justRev===i?' flip':''}" data-i="${i}" ${isNext?'tabindex="0" role="button" aria-label="Reveal song '+(i+1)+'"':''}>
+    <div class="sleeve"><div class="disc"></div><div class="cover">${cv}</div><div class="prog"></div></div>
+    <div class="meta"><h3>${shown?esc(s.t):'Song '+(i+1)}</h3><p>${shown?esc(s.a):(isNext?'Tap to reveal':'Still in the crate')}</p>${shown?`<a class="ytl" href="${m?'https://www.youtube.com/watch?v='+esc(m.v)+'&t='+m.st+'s':esc(ytSearch(s))}" target="_blank" rel="noopener">Full song on YouTube</a>`:''}</div>
+    ${acts}</article>`;
+}
+function renderCard(i){
+  const c=document.querySelector(`.card[data-i="${i}"]`);if(!c)return;
+  const playing=P&&P.i===i;
+  c.outerHTML=cardHTML(i);
+  if(playing){const n=document.querySelector(`.card[data-i="${i}"]`);n.classList.add('play');const b=n.querySelector('.pl');if(b)b.innerHTML=STOP+' Stop'}
+}
+function renderYear(){
+  const y=S.year,r=S.rev[y]||0,final=r>=10;
+  $('#app').innerHTML=`<section class="yearhead"><div class="yr">${y}</div><div class="phase">${final?`<b>Final round: 10-second listens</b><p>All ten are out of the crate. Play the longer clips, then save the one you can't live without.</p>`:`<b>First listen: ${r} of 10 revealed</b><p>Reveal the songs one at a time. Each plays a 5-second taste of its most-replayed moment. When all ten are out, the 10-second clips unlock.</p>`}</div></section>
+  <div class="grid">${DATA[y].map((_,i)=>cardHTML(i)).join('')}</div>
+  <p class="note">Each clip starts at the moment YouTube viewers replay most.</p>`;
+  justRev=-1;
+  renderBar();
+}
+function renderBar(){
+  const bar=$('#bar');
+  if(S.view==='intro'){bar.innerHTML='';bar.hidden=true;return}
+  bar.hidden=false;
+  if(S.view==='end'){bar.innerHTML=`<div class="wrap"><span class="msg">Tap any year above or any cover to change your pick.</span><div class="nav"><button id="copy" class="btn-acc">Copy my list</button></div></div>`;return}
+  const y=S.year,r=S.rev[y]||0,final=r>=10,i=YEARS.indexOf(y);
+  const cur=sel!==null?sel:(S.picks[y]>=0?S.picks[y]:null);
+  let msg,main;
+  if(!final){msg=`Song ${r+1} of 10 is waiting.`;main=`<button id="reveal" class="btn-acc">Reveal song ${r+1}</button>`}
+  else if(cur!==null){msg=`Saving “${esc(DATA[y][cur].t)}” from ${y}.`;main=`<button id="confirm" class="btn-acc">Save &amp; next year</button>`}
+  else{msg='Pick your favourite to save it.';main=`<button class="btn-acc" disabled>Save &amp; next year</button>`}
+  bar.innerHTML=`<div class="wrap"><span class="msg">${msg}</span><div class="nav"><button id="prev" ${i===0?'disabled':''} aria-label="Previous year">← ${i===0?'':YEARS[i-1]}</button><button class="link" id="skip">Skip year</button>${main}</div></div>`;
+}
+function renderIntro(){
+  const started=savedCount()>0||Object.keys(S.rev).length>0;
+  $('#app').innerHTML=`<section class="intro">
+  <div><h2 class="big">57 years. 570 songs. You can save one from each.</h2>
+  <ol><li>Every year from 1970 to 2026 has a crate of ten huge songs.</li><li>Reveal them one at a time. Each one plays 5 seconds, starting at the moment YouTube viewers replay most.</li><li>Once all ten are out, 10-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end you get your own 57-song mixtape, ready to copy and share.</li></ol>
+  <div class="row"><button id="go" class="btn-acc">${started?`Continue from ${S.year}`:'Start in 1970'}</button>${started?'<button id="reset" class="link">Start over</button>':''}</div>
+  <p class="note">Sound on. The video plays in the corner. Keys: Space reveals the next song, 1–0 play songs, S saves.</p></div>
+  <div class="hero" aria-hidden="true"><svg viewBox="0 0 460 400">
+    <defs><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset=".15" stop-color="#ff3d6e"/><stop offset=".16" stop-color="#111"/><stop offset=".18" stop-color="#222"/><stop offset="1" stop-color="#111"/></radialGradient></defs>
+    <g class="spin" style="transform-origin:300px 190px"><circle cx="300" cy="190" r="150" fill="url(#g)"/>${[60,80,100,120,140].map(r=>`<circle cx="300" cy="190" r="${r}" fill="none" stroke="#fff" stroke-opacity=".07"/>`).join('')}<circle cx="300" cy="190" r="5" fill="#111"/></g>
+    <rect x="30" y="50" width="270" height="270" rx="10" fill="#ff3d6e" stroke="currentColor" stroke-width="4"/>
+    ${[0,1,2,3,4,5,6,7,8].map(k=>`<rect x="${30+k*30}" y="50" width="15" height="270" fill="#ff6b8f"/>`).join('')}
+    <rect x="30" y="50" width="270" height="270" rx="10" fill="none" stroke="currentColor" stroke-width="4"/>
+    <text x="165" y="215" text-anchor="middle" font-family="Archivo Black" font-size="108" fill="#fff" stroke="currentColor" stroke-width="3" paint-order="stroke">1/10</text>
+    <rect x="44" y="330" width="250" height="10" rx="5" fill="currentColor" opacity=".18"/><rect x="44" y="330" width="120" height="10" rx="5" fill="#ff3d6e"/>
+  </svg></div></section>`;
+  renderBar();
+}
+function renderEnd(){
+  const done=YEARS.filter(y=>S.picks[y]>=0);
+  const decs=[...new Set(YEARS.map(y=>Math.floor(y/10)*10))];
+  $('#app').innerHTML=`<div class="endhead"><h2>Your ${done.length}-song mixtape</h2><div class="row"><button id="again" class="link">Start over</button></div></div>
+  <div class="mosaic">${done.map(y=>{const s=DATA[y][S.picks[y]],m=clip(s);return`<button class="tile" data-y="${y}" aria-label="${y}: ${esc(s.t)}">${cover(s)?`<img src="${esc(cover(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<b>${y}</b><i>${esc(s.t)}</i></button>`}).join('')||'<p>No saves yet.</p>'}</div>
+  <div class="tracks">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<h3>${d}s</h3>`+ys.map(y=>{const p=S.picks[y];return`<div><span>${y}</span><p style="margin:0">${p>=0?`${esc(DATA[y][p].t)} <span class="note" style="font-weight:400">${esc(DATA[y][p].a)}</span>`:'<span class="note">skipped</span>'}</p></div>`}).join('')}).join('')}</div>`;
+  renderBar();
+}
+function render(){stopAudio();renderStrip();if(S.view==='intro')renderIntro();else if(S.view==='end')renderEnd();else{renderYear();prefetch(S.year)}window.scrollTo({top:0})}
+
+// ---------- actions ----------
+function goYear(y){S.view='year';S.year=y;sel=null;save();render()}
+function reveal(){
+  const y=S.year,r=S.rev[y]||0;if(r>=10)return;
+  S.rev[y]=r+1;justRev=r;save();
+  stopAudio();renderStrip();renderYear();
+  play(r,5);
+  if(r+1===10)toast('All ten revealed. 10-second clips unlocked.');
+}
+function nextOpen(from){const i=YEARS.indexOf(from);for(const y of [...YEARS.slice(i+1),...YEARS.slice(0,i)])if(S.picks[y]===undefined)return y;return null}
+function advance(){const n=nextOpen(S.year);if(n===null){S.view='end';save();render()}else goYear(n)}
+function confirmPick(){const y=S.year,cur=sel!==null?sel:S.picks[y];if(cur==null||cur<0)return;S.picks[y]=cur;save();advance()}
+function choose(i){sel=i;const y=S.year;DATA[y].forEach((_,k)=>renderCard(k));renderBar()}
+function listText(){return 'My Save One Song mixtape (1970–2026)\n'+YEARS.map(y=>{const p=S.picks[y];return p>=0?`${y} — ${DATA[y][p].t} — ${DATA[y][p].a}`:`${y} — (skipped)`}).join('\n')}
+async function copyList(){
+  const t=listText();
+  try{await navigator.clipboard.writeText(t);toast('Copied your list.')}
+  catch{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied your list.')}catch{toast('Copy failed. Select the list and copy it by hand.')}ta.remove()}
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,.card.next,.tile');if(!t)return;
+  if(t.classList.contains('cell'))return goYear(+t.dataset.y);
+  if(t.classList.contains('tile'))return goYear(+t.dataset.y);
+  if(t.classList.contains('card'))return reveal();
+  if(t.classList.contains('pl'))return play(+t.dataset.i,(S.rev[S.year]||0)>=10?10:5);
+  if(t.classList.contains('pick'))return choose(+t.dataset.i);
+  switch(t.id){
+    case'go':return goYear(S.picks[S.year]===undefined?S.year:(nextOpen(S.year)??S.year));
+    case'reset':case'again':S.picks={};S.rev={};S.year=1970;sel=null;S.view='intro';save();return render();
+    case'reveal':return reveal();
+    case'confirm':return confirmPick();
+    case'skip':S.picks[S.year]=-1;save();return advance();
+    case'prev':{const i=YEARS.indexOf(S.year);if(i>0)goYear(YEARS[i-1]);return}
+    case'copy':return copyList();
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(S.view!=='year'||e.metaKey||e.ctrlKey||e.altKey)return;
+  const onBtn=e.target.closest&&e.target.closest('button,[role=button]');
+  const r=S.rev[S.year]||0;
+  if((e.key===' '||e.key==='Enter')&&!onBtn){e.preventDefault();if(r<10)reveal();else confirmPick();return}
+  if(/^[0-9]$/.test(e.key)){const i=e.key==='0'?9:+e.key-1;if(i<r)play(i,r>=10?10:5);return}
+  if((e.key==='s'||e.key==='S')&&r>=10){if(P&&sel!==P.i)choose(P.i);else confirmPick()}
+});
+const st=document.createElement('style');st.textContent='.hero .spin{animation:spin 8s linear infinite}';document.head.appendChild(st);
+render();
+}
+</script>
+</body>
+</html>
