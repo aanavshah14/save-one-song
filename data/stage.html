@@ -412,7 +412,7 @@ function renderIntro(){
   const started=savedCount()>0||Object.keys(S.rev).length>0;
   $('#app').innerHTML=`<section class="intro">
   <div><h2 class="big">57 years. 570 songs. You can save one from each.</h2>
-  <ol><li>Every year from 1970 to 2026 has a crate of ten songs released that year, all big hits on Billboard's year-end Hot 100.</li><li>They reveal themselves one at a time, each playing 5 seconds from its chorus. Click to skip ahead, Space to pause.</li><li>Once all ten are out, 10-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end you get your own 57-song mixtape, ready to copy and share.</li></ol>
+  <ol><li>Every year from 1970 to 2026 has a crate of ten songs first released that year, picked from its biggest hits and most-streamed songs.</li><li>They reveal themselves one at a time, each playing 5 seconds from its chorus. Click to skip ahead, Space to pause.</li><li>Once all ten are out, 10-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end you get your own 57-song mixtape, ready to copy and share.</li></ol>
   <div class="row"><button id="go" class="btn-acc">${started?`Continue from ${S.year}`:'Start in 1970'}</button>${started?'<button id="reset" class="link">Start over</button>':''}</div>
   <p class="note">Sound on. Keys: Space plays or pauses, → skips to the next song, 1–0 replay songs in the final round, Enter saves.</p></div>
   <div class="hero" aria-hidden="true"><svg viewBox="0 0 460 400">
