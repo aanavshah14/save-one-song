@@ -1,5 +1,9 @@
 # Save One Song
 
-Pick your favourite song from every year, 1970–2026. Each year has a crate of 10 hits from Billboard's year-end Hot 100. Reveal them one by one for a 5-second taste, then unlock 10-second clips and save one.
+Pick your favourite song from every year, 1970–2026. Each year has a crate of 10 songs. Reveal them one by one for a 5-second taste, then unlock 10-second clips and save one.
 
-Clips are Apple Music's 30-second previews (no ads). Explicit versions where available (via Deezer when Apple only has the clean edit). Covers: the original album art, or the single's art if the song wasn't on an album.
+**Choose songs** (`picker.html`) shows the 50 biggest songs released each year, ranked half on Billboard's year-end Hot 100 (which already includes sales and radio) and half on all-time Spotify streams (kworb.net). Tap 10 per year to fill that year's crate; picks save in the browser and the game uses them. Years with fewer than 10 picks are topped up from the highest-ranked songs.
+
+Clips are Apple Music's 30-second previews (no ads), starting at the chorus. Explicit versions where available (via Deezer when Apple only has the clean edit). Covers: the original album art, or the single's art if the song wasn't on an album.
+
+Data: `data/songs50.json`. Rebuild the game with `cd data && python3 build.py && mv index.html ..`.

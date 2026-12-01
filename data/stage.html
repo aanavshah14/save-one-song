@@ -104,7 +104,7 @@ button:disabled{opacity:.45;cursor:default}
 <div class="wrap">
   <header class="top">
     <div><h1>Save One Song</h1><p>One favourite per year, 1970 to 2026.</p></div>
-    <div class="count" id="count"></div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><a href="picker.html" style="color:var(--ink);font-weight:800;border:2px solid var(--ink);border-radius:10px;padding:8px 12px;text-decoration:none">Choose songs</a><div class="count" id="count"></div></div>
   </header>
   <nav class="strip" id="strip" aria-label="Years"></nav>
   <div class="dec" id="dec" aria-hidden="true"></div>
@@ -117,10 +117,14 @@ button:disabled{opacity:.45;cursor:default}
 <script>
 {
 // ---------- Song data: "Title~Artist" (optional "~seconds" to shift where the clip starts) ----------
-const SONGS=/*SONGS*/{};
-const YEARS=Object.keys(SONGS).map(Number);
-const DATA={};
-for(const y of YEARS)DATA[y]=SONGS[y].map(([t,a,k],i)=>({t,a,k,y,i}));
+const ALL=/*SONGS*/{},SEED=/*SEED*/{};
+// each year's crate: the 10 chosen on the "Choose songs" page (saved on this device), topped up from the year's top-ranked songs
+const CRATES=(()=>{try{return JSON.parse(localStorage.getItem('sos-crates'))||SEED}catch{return SEED}})();
+const YEARS=Object.keys(ALL).map(Number);
+const DATA={},SIG={};
+for(const y of YEARS){const ids=(CRATES[y]||[]).map(id=>+String(id).split('-')[1]).filter(i=>ALL[y][i]).slice(0,10);
+  for(let i=0;ids.length<10&&i<ALL[y].length;i++)if(!ids.includes(i))ids.push(i);ids.sort((a,b)=>a-b);
+  SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k]=ALL[y][n];return{t,a,k,y,i}})}
 // ---------- helpers ----------
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,9 +137,10 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 
 // ---------- state ----------
 const S=Object.assign({view:'intro',year:1970,picks:{},rev:{}},store.get('sos-v2',{}));
+S.sig=S.sig||{};for(const y of YEARS)if(S.sig[y]!==SIG[y]){if(S.sig[y]!==undefined||S.picks[y]>=0){delete S.picks[y];delete S.rev[y]}S.sig[y]=SIG[y]}
 S.view=S.view==='end'?'end':'intro';
 let sel=null,justRev=-1;
-const save=()=>store.set('sos-v2',{year:S.year,picks:S.picks,rev:S.rev,view:S.view});
+const save=()=>store.set('sos-v2',{year:S.year,picks:S.picks,rev:S.rev,view:S.view,sig:S.sig});
 const savedCount=()=>YEARS.filter(y=>S.picks[y]>=0).length;
 
 // ---------- Apple previews (30s, ad-free), looked up at play time and remembered ----------

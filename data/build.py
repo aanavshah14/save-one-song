@@ -1,21 +1,17 @@
-"""Assemble index.html: each year's 10 = picks.json (if any) topped up from the year's top-30 order."""
-import json, os
-data = json.load(open('top30.json', encoding='utf-8'))
-picks = json.load(open('picks.json')) if os.path.exists('picks.json') else {}
-out = {}
-for y, lst in data.items():
-    chosen = [i for i in picks.get(y, []) if i < len(lst)][:10]
-    for i in range(len(lst)):
-        if len(chosen) >= 10: break
-        if i not in chosen: chosen.append(i)
-    chosen.sort()
-    rows = []
-    for i in chosen:
-        t, a, c = lst[i]
-        best = min(c.split(','), key=lambda x: int(x.split(':')[1]))
-        cy, r = best.split(':')
-        rows.append([t, a, f"{cy}-{int(r)-1}"])
-    out[y] = rows
-h = open('stage.html', encoding='utf-8').read().replace('/*SONGS*/{}', json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+"""Build index.html from data/songs50.json.
+
+songs50.json = {"years": {year: [song, ...50]}, "seed": {year: [id, ...]}}
+song = {"id": "1970-0", "t": title, "a": artist, "k": "1970-0" (best Billboard chart key),
+        "c": "1970 #1", "st": spotify streams, "g": genre, "al": album or "Single", "ap": album page, "sp": song page}
+
+The game gets every year's 50 (title, artist, key) plus the default crates; a crate picked on
+picker.html (localStorage "sos-crates") replaces the default on that device.
+"""
+import json
+d = json.load(open('songs50.json', encoding='utf-8'))
+allv = {y: [[s['t'], s['a'], s['k']] for s in lst] for y, lst in d['years'].items()}
+h = open('stage.html', encoding='utf-8').read()
+h = h.replace('/*SONGS*/{}', json.dumps(allv, ensure_ascii=False, separators=(',', ':')))
+h = h.replace('/*SEED*/{}', json.dumps(d.get('seed', {}), separators=(',', ':')))
 open('index.html', 'w', encoding='utf-8').write(h)
-print('years', len(out), 'songs', sum(len(v) for v in out.values()), 'years with picks', sum(1 for y in out if picks.get(y)))
+print('years', len(allv), 'songs', sum(len(v) for v in allv.values()), 'seeded years', len(d.get('seed', {})))
