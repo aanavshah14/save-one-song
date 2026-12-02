@@ -31,10 +31,11 @@ body.inyear .wrap{max-width:1560px;padding:0 max(2.5vw,12px)}
 .logo{width:1.05em;aspect-ratio:1;border-radius:50%;flex:none;background:radial-gradient(circle,#000 0 7%,var(--acc) 8% 30%,#111 31% 33%,transparent 34%),repeating-radial-gradient(circle,#161616 0 2px,#0c0c0c 2px 4px);box-shadow:0 0 0 2px #2b2b2b;animation:spin 6s linear infinite}
 .top p{margin:2px 0 0;color:var(--mute)}
 .count{font-weight:800;font-size:17px;white-space:nowrap}
-.strip{display:flex;justify-content:center;gap:3px;margin:10px 0 0;overflow-x:auto;scrollbar-width:none;padding:2px}
+.strip{display:flex;gap:3px;margin:10px 0 0;overflow-x:auto;scrollbar-width:none;padding:2px}
 .strip::-webkit-scrollbar{display:none}
 .cell{flex:1 0 0;min-width:18px;max-width:34px;aspect-ratio:1/1;height:auto;border:1.5px solid #4a4a4a;border-radius:4px;background:transparent;padding:0;min-height:0;cursor:pointer;font:800 clamp(9px,.8vw,12px)/1 Archivo,system-ui,sans-serif;letter-spacing:-.03em;color:var(--mute);display:grid;place-items:center}
 .cell.d0:not(:first-child){margin-left:6px}
+.cell:first-child{margin-left:auto}.cell:last-child{margin-right:auto}
 .cell:hover{border-color:var(--ink);color:var(--ink)}
 .cell.done{background:var(--ink);border-color:var(--ink);color:var(--bg)}.cell.skip{background:repeating-linear-gradient(45deg,transparent 0 3px,#4a4a4a 3px 4px)}
 .cell.cur{background:var(--acc);border-color:var(--acc);color:#fff}
