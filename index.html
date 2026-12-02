@@ -641,7 +641,7 @@ async function saveShelfPicture(){
     try{await Promise.all([document.fonts.load('40px "Archivo Black"'),document.fonts.load('800 16px Archivo'),document.fonts.load('600 16px Archivo')])}catch{}
     const decs=[...new Set(YEARS.map(y=>Math.floor(y/10)*10))];
     // a reclaimed-pine bookcase against a plank wall: crown on top, plank back, one shelf of ten per decade, plinth and floor
-    const PER=10,cell=150,gap=46,W=2000,padX=Math.round((W-(PER*cell+(PER-1)*gap)-26)/2),top=210,head=58,rowH=cell+92,boardH=16,bayGap=24;
+    const PER=10,cell=140,gap=42,W=2000,padX=60+Math.round((W-120-(PER*cell+(PER-1)*gap)-cell*.36)/2),top=210,head=58,rowH=cell+92,boardH=16,bayGap=24;
     const bays=decs.map(d=>YEARS.filter(y=>y>=d&&y<d+10));
     const bayH=ys=>head+Math.ceil(ys.length/PER)*(rowH+boardH)+6;
     const caseTop=top-40,inner=bays.reduce((s,ys)=>s+bayH(ys)+bayGap,0),H=caseTop+60+inner+60+90;
