@@ -150,7 +150,9 @@ body.playing.inyear{padding-bottom:0}
 .sticker svg{display:block;width:100%;height:auto}
 .recs2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.8fr) repeat(5,minmax(0,1fr));gap:clamp(8px,1.4vw,18px) clamp(16px,2.8vw,32px);align-items:end;position:relative;z-index:1;padding-right:clamp(8px,1.4vw,16px)}
 @media(max-width:900px){.recs2{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:16px}.recs2>.rec{order:2}.recs2>.rec:nth-child(-n+4){order:0}.prop{order:1;grid-column:span 2}}
-.prop{align-self:end;margin-bottom:-4px;filter:drop-shadow(0 6px 4px rgba(60,40,20,.35))}.prop svg{display:block;width:100%;height:auto}
+.prop{align-self:end;margin-bottom:-2px}
+.gear{position:relative;width:100%;aspect-ratio:200/120}
+.gear img{position:absolute;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(40,25,10,.45))}
 .plank{position:relative;z-index:2;height:14px;margin:4px -8px 0;border-radius:2px;background:linear-gradient(#93623a,#714728 55%,#4d2f18);box-shadow:0 10px 14px rgba(70,45,20,.35),inset 0 1px 0 rgba(255,220,180,.3)}
 .console{display:block;margin:clamp(22px,3vw,36px) calc(-1 * clamp(14px,3vw,38px)) 0}.console svg{display:block;width:100%;height:auto}
 .shelfacts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 4px}
@@ -162,7 +164,8 @@ body.playing.inyear{padding-bottom:0}
 .rec .slv::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.16),transparent 38%,transparent 70%,rgba(0,0,0,.25))}
 .rec .tag{position:absolute;left:-5px;top:-6px;z-index:2;background:#ffd84a;color:#1a1208;font-size:clamp(10px,1vw,12px);font-weight:800;padding:1px 5px;border-radius:3px;rotate:-7deg;box-shadow:0 2px 4px rgba(0,0,0,.35)}
 .rec .cap{display:block;margin-top:7px;line-height:1.2}
-.rec .cap b,.rec .cap i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .cap b,.rec .cap i{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}
+.rec .cap{min-height:4.6em}
 .rec .cap b{font-size:clamp(11px,1vw,13px);font-weight:800;color:#2d241b}
 .rec .cap i{font-style:normal;font-size:clamp(10px,.9vw,12px);color:#6b5a48}
 .rec:hover .vin,.rec:focus-visible .vin{transform:translateX(14%) rotate(50deg)}
@@ -517,7 +520,7 @@ const isPaused=()=>!!((P&&P.paused)||(AUTO&&AUTO.paused&&!P));
 function renderStrip(){
   $('#strip').innerHTML=YEARS.map(y=>{const p=S.picks[y];const cls=(S.view==='year'&&y===S.year)?'cur':p>=0?'done':p===-1?'skip':'';const lab=p>=0?`${y}: ${DATA[y][p].t}`:p===-1?`${y}: skipped`:`${y}`;return`<button class="cell ${cls}${y%10===0?' d0':''}" data-y="${y}" title="${esc(lab)}" aria-label="${esc(lab)}">${String(y).slice(2)}</button>`}).join('');
   {const sp=$('#strip'),c=sp.querySelector('.cur');if(c&&sp.scrollWidth>sp.clientWidth)sp.scrollLeft=c.offsetLeft-sp.offsetLeft-sp.clientWidth/2+c.offsetWidth/2}
-  $('#count').textContent=`${savedCount()} of ${YEARS.length} saved`;
+  $('#count').textContent=`${savedCount()} saved`;
 }
 function cardHTML(i){
   const y=S.year,s=DATA[y][i],r=S.rev[y]||0,shown=i<r,final=r>=10&&!AUTO;
@@ -569,7 +572,7 @@ function renderBar(){
   }
   else if(cur!==null){msg=`Saving “${esc(DATA[y][cur].t)}” from ${y}.`;main=`<button id="confirm" class="btn-acc">Save &amp; next year</button>`}
   else{msg='Pick your favourite to save it.';main=`<button class="btn-acc" disabled>Save &amp; next year</button>`}
-  bar.innerHTML=`<div class="wrap"><span class="cnt">${savedCount()}/${YEARS.length} saved</span><span class="msg">${msg}</span><div class="nav"><button id="prev" ${i===0?'disabled':''} aria-label="Previous year">← ${i===0?'':YEARS[i-1]}</button><button class="link" id="skip">Skip year</button>${main}</div></div>`;
+  bar.innerHTML=`<div class="wrap"><span class="cnt">${savedCount()} saved</span><span class="msg">${msg}</span><div class="nav"><button id="prev" ${i===0?'disabled':''} aria-label="Previous year">← ${i===0?'':YEARS[i-1]}</button><button class="link" id="skip">Skip year</button>${main}</div></div>`;
   fit();
 }
 // size the records so the year, all ten and the bar fit on one screen
@@ -587,7 +590,7 @@ addEventListener('resize',()=>fit());if(document.fonts)document.fonts.ready.then
 function renderIntro(){
   const started=savedCount()>0||Object.keys(S.rev).length>0;
   $('#app').innerHTML=`<section class="intro">
-  <div><h2 class="big">57 years. 570 songs. You can save one from each.</h2>
+  <div><h2 class="big">One song from every year. Which one do you save?</h2>
   <ol><li>Every year from 1970 to 2026 has a crate of ten songs first released that year, picked from its biggest hits and most-streamed songs.</li><li>They reveal themselves one at a time, each playing 5 seconds from its chorus. Click to skip ahead, Space to pause.</li><li>Once all ten are out, 15-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end your saves line the shelves of your own record shop, ready to look back on, copy and share.</li></ol>
   <div class="row"><button id="go" class="btn-acc">${started?`Continue from ${S.year}`:'Start in 1970'}</button><button id="inst" class="tog" aria-pressed="${!!S.instant}">${BOLT} Instant mode ${S.instant?'on':'off'}</button>${started?'<button id="reset" class="link">Start over</button>':''}</div>
   <p class="note">Instant mode puts all ten records out straight away, with no countdown or first listen, so you can zoom through your picks.</p>
@@ -603,43 +606,44 @@ function renderIntro(){
   </svg></div></section>`;
   renderBar();
 }
-// things lying on each decade's shelf: how people listened back then (front views, resting on the plank)
-const PROPS={
-1970:['A portable cassette player with foam headphones',`<defs><linearGradient id="p70m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf1"/><stop offset=".45" stop-color="#b9c1c9"/><stop offset="1" stop-color="#7d868f"/></linearGradient><linearGradient id="p70b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a6fb0"/><stop offset="1" stop-color="#1d3f6e"/></linearGradient><linearGradient id="p70w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b3b3b"/><stop offset=".5" stop-color="#151515"/><stop offset="1" stop-color="#262626"/></linearGradient><radialGradient id="p70f" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffb060"/><stop offset=".7" stop-color="#e2731d"/><stop offset="1" stop-color="#a94e0e"/></radialGradient><linearGradient id="p70k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fafafa"/><stop offset="1" stop-color="#8f969d"/></linearGradient></defs>
-<ellipse cx="78" cy="116" rx="70" ry="4" fill="#000" opacity=".25"/>
-<rect x="14" y="44" width="124" height="70" rx="7" fill="url(#p70m)"/><path d="M18 52h116" stroke="#fff" stroke-opacity=".7"/>${Array.from({length:9},(_,i)=>`<path d="M16 ${58+i*6}h120" stroke="#000" stroke-opacity=".04"/>`).join('')}
-${[24,44,64,84,104].map((x,i)=>`<rect x="${x}" y="36" width="16" height="10" rx="2" fill="${i===2?'#d9502a':'url(#p70k)'}" stroke="#5b6168" stroke-width=".8"/>`).join('')}
-<rect x="24" y="62" width="104" height="44" rx="4" fill="url(#p70b)"/><rect x="34" y="70" width="84" height="28" rx="3" fill="url(#p70w)"/><path d="M40 92c10-10 62-10 72 0" stroke="#6b3a1a" stroke-width="3" fill="none" opacity=".7"/>
-<circle cx="56" cy="84" r="8" fill="#e8e8e8" stroke="#888"/><circle cx="96" cy="84" r="8" fill="#e8e8e8" stroke="#888"/>${[56,96].map(c=>`<path d="M${c-5} 84h10M${c} 79v10" stroke="#777" stroke-width="2"/>`).join('')}
-<path d="M34 72l30 0-10 24h-20z" fill="#fff" opacity=".12"/><text x="76" y="103" text-anchor="middle" font-family="Arial" font-size="5.5" font-weight="700" fill="#cfe0f5" letter-spacing="1">STEREO</text>
-<path d="M138 98c10 0 14 4 22 2" stroke="#2a2a2a" stroke-width="1.6" fill="none"/>
-<path d="M150 112c-2-40 42-40 44 0" fill="none" stroke="#8b939b" stroke-width="3.5"/><path d="M152 110c-1-34 38-34 40 0" fill="none" stroke="#d6dbe0" stroke-width="1.2"/>
-<ellipse cx="150" cy="106" rx="12" ry="10" fill="url(#p70f)"/><ellipse cx="194" cy="106" rx="12" ry="10" fill="url(#p70f)"/>`],
-1980:['A stack of cassette tapes',`<defs><linearGradient id="p80c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset="1" stop-color="#c9d1d8" stop-opacity=".55"/></linearGradient><linearGradient id="p80s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3b40"/><stop offset="1" stop-color="#16161a"/></linearGradient><linearGradient id="p80g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-<ellipse cx="100" cy="116" rx="92" ry="4" fill="#000" opacity=".25"/>
-${[[6,98,'#c0392b'],[12,84,'#1f4e8c'],[4,70,'#e6b422']].map(([x,y,c])=>`<rect x="${x}" y="${y}" width="104" height="16" rx="1.5" fill="${c}"/><rect x="${x}" y="${y}" width="104" height="16" rx="1.5" fill="url(#p80c)" opacity=".55"/><rect x="${x+8}" y="${y+5}" width="60" height="2" fill="#fff" opacity=".7"/><rect x="${x+8}" y="${y+9}" width="40" height="1.6" fill="#fff" opacity=".5"/><path d="M${x} ${y+15.5}h104" stroke="#000" stroke-opacity=".3"/>`).join('')}
-<g transform="rotate(-6 160 84)"><rect x="118" y="46" width="82" height="58" rx="5" fill="url(#p80s)"/><rect x="124" y="51" width="70" height="34" rx="2" fill="#f3efe4"/><rect x="124" y="51" width="70" height="7" fill="#d9502a"/><path d="M130 64h52M130 70h40" stroke="#9a8f7a" stroke-width="1.2"/><rect x="138" y="72" width="42" height="12" rx="6" fill="#0d0d0d"/><circle cx="148" cy="78" r="5" fill="#5a3a1c"/><circle cx="170" cy="78" r="5.5" fill="#5a3a1c"/><circle cx="148" cy="78" r="2.2" fill="#ddd"/><circle cx="170" cy="78" r="2.2" fill="#ddd"/><path d="M134 104l5-11h40l5 11z" fill="#2a2a2f"/>${[[122,49],[196,49],[122,101],[196,101]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.4" fill="#888"/>`).join('')}<rect x="118" y="46" width="82" height="58" rx="5" fill="url(#p80g)"/></g>`],
-1990:['A stack of CDs',`<defs><linearGradient id="p90j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".8"/><stop offset="1" stop-color="#b8c4cc" stop-opacity=".5"/></linearGradient><radialGradient id="p90d" cx=".5" cy=".5" r=".5"><stop offset=".18" stop-color="#e9eef2"/><stop offset=".22" stop-color="#b9c2ca"/><stop offset=".3" stop-color="#dfe6ec"/><stop offset="1" stop-color="#c5ced6"/></radialGradient><linearGradient id="p90r1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8ad8" stop-opacity=".55"/><stop offset=".35" stop-color="#7ee0ff" stop-opacity=".55"/><stop offset=".7" stop-color="#d7ff7a" stop-opacity=".5"/><stop offset="1" stop-color="#ffb36b" stop-opacity=".5"/></linearGradient></defs>
-<ellipse cx="96" cy="116" rx="90" ry="4" fill="#000" opacity=".25"/>
-${[[4,100,'#2c3e50'],[10,87,'#8e2d2d'],[2,74,'#d9cfa8'],[8,61,'#1b6f5c']].map(([x,y,c])=>`<rect x="${x}" y="${y}" width="112" height="13" fill="${c}"/><rect x="${x+12}" y="${y}" width="100" height="13" fill="url(#p90j)" opacity=".6"/><rect x="${x}" y="${y}" width="12" height="13" fill="#111"/><path d="M${x} ${y+12.5}h112" stroke="#000" stroke-opacity=".35"/><path d="M${x+14} ${y+2}h96" stroke="#fff" stroke-opacity=".7"/>`).join('')}
-<g transform="rotate(-12 158 78)"><circle cx="158" cy="78" r="38" fill="url(#p90d)"/><circle cx="158" cy="78" r="38" fill="url(#p90r1)"/><path d="M158 40a38 38 0 0 1 33 19L158 78z" fill="#fff" opacity=".35"/><path d="M158 78l-33 19a38 38 0 0 0 14 13z" fill="#fff" opacity=".25"/><circle cx="158" cy="78" r="12" fill="#f4f6f8" stroke="#aab3bb"/><circle cx="158" cy="78" r="4.5" fill="#cdbfa6"/><circle cx="158" cy="78" r="38" fill="none" stroke="#9aa3ab" stroke-width=".8"/></g>`],
-2000:['A click-wheel MP3 player with wired earbuds',`<defs><linearGradient id="p00b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef0f2"/><stop offset="1" stop-color="#cfd3d8"/></linearGradient><linearGradient id="p00s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bd0ff"/><stop offset="1" stop-color="#3a7fd0"/></linearGradient><radialGradient id="p00w" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dde1"/></radialGradient><linearGradient id="p00c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d7dbe0"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#aeb4ba"/></linearGradient></defs>
-<ellipse cx="100" cy="116" rx="86" ry="4" fill="#000" opacity=".25"/>
-<g transform="rotate(-8 52 70)"><rect x="24" y="18" width="58" height="96" rx="10" fill="url(#p00c)"/><rect x="25.5" y="19" width="55" height="93" rx="9" fill="url(#p00b)"/><rect x="32" y="27" width="42" height="32" rx="2.5" fill="#1a2a3a"/><rect x="33.5" y="28.5" width="39" height="29" rx="1.5" fill="url(#p00s)"/><path d="M37 35h22M37 41h28M37 47h16" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/><rect x="37" y="52" width="30" height="2" fill="#fff" opacity=".6"/><circle cx="53" cy="88" r="18" fill="url(#p00w)" stroke="#c9ced3"/><circle cx="53" cy="88" r="7" fill="#fff" stroke="#c9ced3"/><text x="53" y="75" text-anchor="middle" font-family="Arial" font-size="4" fill="#9aa1a8">MENU</text><path d="M30 20l20 0-14 40h-8z" fill="#fff" opacity=".35"/></g>
-<path d="M58 113c14 4 24-2 36-6 18-6 22-22 40-24s26 12 34 2" fill="none" stroke="#f4f4f4" stroke-width="2.4" stroke-linecap="round"/><path d="M58 113c14 4 24-2 36-6 18-6 22-22 40-24s26 12 34 2" fill="none" stroke="#c9cdd2" stroke-width=".8" stroke-linecap="round"/><path d="M168 85c4-8 12-10 18-4M168 85c-2 8 4 14 12 12" fill="none" stroke="#f4f4f4" stroke-width="2.2"/>
-${[[188,80],[182,100]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="9" ry="7.5" fill="url(#p00w)" stroke="#c4c9ce"/><ellipse cx="${x-2}" cy="${y-2}" rx="4" ry="3" fill="#fff"/><circle cx="${x+2}" cy="${y+1}" r="2.5" fill="#b8bec4"/>`).join('')}`],
-2010:['A laptop and over-ear headphones',`<defs><linearGradient id="p10a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7eb"/><stop offset="1" stop-color="#9aa0a8"/></linearGradient><linearGradient id="p10s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d3e66"/><stop offset=".6" stop-color="#162036"/><stop offset="1" stop-color="#0e1424"/></linearGradient><linearGradient id="p10l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3f"/><stop offset="1" stop-color="#121214"/></linearGradient><radialGradient id="p10c" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#4a4a50"/><stop offset="1" stop-color="#141416"/></radialGradient></defs>
-<ellipse cx="96" cy="116" rx="92" ry="4" fill="#000" opacity=".25"/>
-<path d="M18 26h100l-2 74H20z" fill="#2a2d33"/><rect x="23" y="31" width="90" height="64" fill="url(#p10s)"/><rect x="30" y="40" width="34" height="34" fill="#c0392b"/><rect x="30" y="40" width="34" height="34" fill="url(#p10s)" opacity=".25"/><path d="M70 44h34M70 51h26M70 58h30" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/><rect x="30" y="82" width="74" height="3" rx="1.5" fill="#fff" opacity=".25"/><rect x="30" y="82" width="30" height="3" rx="1.5" fill="#3ddc97"/><path d="M23 31l40 0-30 64h-10z" fill="#fff" opacity=".06"/>
-<path d="M4 100h128l-8 14H12z" fill="url(#p10a)"/><path d="M4 100h128" stroke="#fff" stroke-opacity=".8"/><rect x="54" y="103" width="28" height="4" rx="2" fill="#7f868e"/>
-<path d="M142 108c-4-50 58-50 54 0" fill="none" stroke="url(#p10l)" stroke-width="8" stroke-linecap="round"/><path d="M146 104c-2-42 46-42 46 0" fill="none" stroke="#5a5a60" stroke-width="1"/>
-<rect x="132" y="82" width="22" height="34" rx="10" fill="url(#p10c)"/><rect x="186" y="82" width="22" height="34" rx="10" fill="url(#p10c)" transform="translate(-4 0)"/><rect x="136" y="86" width="5" height="26" rx="2.5" fill="#fff" opacity=".12"/>`],
-2020:['A smartphone and wireless earbuds',`<defs><linearGradient id="p20f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3c44"/><stop offset="1" stop-color="#101114"/></linearGradient><linearGradient id="p20s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset=".55" stop-color="#7a3cff"/><stop offset="1" stop-color="#1b1446"/></linearGradient><radialGradient id="p20e" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".8" stop-color="#e9ebee"/><stop offset="1" stop-color="#c8cdd2"/></radialGradient></defs>
-<ellipse cx="100" cy="116" rx="90" ry="4" fill="#000" opacity=".25"/>
-<g transform="rotate(-10 52 66)"><rect x="24" y="12" width="54" height="104" rx="11" fill="url(#p20f)"/><rect x="28" y="16" width="46" height="96" rx="8" fill="#050506"/><rect x="30" y="18" width="42" height="92" rx="7" fill="url(#p20s)"/><rect x="43" y="21" width="16" height="4" rx="2" fill="#050506"/><rect x="37" y="34" width="28" height="28" rx="3" fill="#ffd84a"/><rect x="37" y="34" width="28" height="28" rx="3" fill="#fff" opacity=".15"/><path d="M37 70h26M37 76h18" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/><rect x="37" y="84" width="28" height="2" rx="1" fill="#fff" opacity=".35"/><rect x="37" y="84" width="12" height="2" rx="1" fill="#fff"/><circle cx="51" cy="98" r="6" fill="#fff"/><path d="M49 95v6l5-3z" fill="#7a3cff"/><path d="M30 18l26 0-22 90h-4z" fill="#fff" opacity=".1"/></g>
-<rect x="104" y="76" width="56" height="40" rx="18" fill="url(#p20e)" stroke="#c4c9ce"/><path d="M106 92h52" stroke="#c4c9ce"/><circle cx="132" cy="104" r="1.8" fill="#64c86a"/><path d="M112 80c10-4 30-4 40 0" stroke="#fff" stroke-width="2" opacity=".8" fill="none"/>
-${[[176,96],[194,102]].map(([x,y],i)=>`<g transform="rotate(${i?20:-15} ${x} ${y})"><ellipse cx="${x}" cy="${y-6}" rx="8" ry="7" fill="url(#p20e)" stroke="#c4c9ce"/><rect x="${x-3}" y="${y-2}" width="6" height="16" rx="3" fill="url(#p20e)" stroke="#c4c9ce"/></g>`).join('')}`]};
-const propSVG=d=>{const p=PROPS[d];return p?`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" role="img" aria-label="${p[0]}">${p[1]}</svg>`:''};
+// real photos of each decade's listening gear (Wikimedia Commons, credited on the shelf), arranged as if lying on the shelf
+const WM='https://upload.wikimedia.org/wikipedia/commons/';
+const GEAR_SRC={
+ player:{u:WM+'thumb/d/d6/Walkman_GE.png/500px-Walkman_GE.png',clean:1,t:'Walkman GE.png',a:'JoJoThePotato',l:'CC0'},
+ tape:{u:WM+'thumb/5/5e/DC-International_Kassette_%28filter_transparenter_Hintergrund%29.png/500px-DC-International_Kassette_%28filter_transparenter_Hintergrund%29.png',t:'DC-International Kassette (filter transparenter Hintergrund).png',a:'Ulrich Miemietz',l:'CC BY-SA 3.0'},
+ cdA:{u:WM+'thumb/2/29/Compact_Disc.png/500px-Compact_Disc.png',t:'Compact Disc.png',a:'liamz2r',l:'Public domain'},
+ cdB:{u:WM+'thumb/f/ff/Audio_Compact_Disc.png/500px-Audio_Compact_Disc.png',t:'Audio Compact Disc.png',a:'Liamz2r',l:'Public domain'},
+ mp3:{u:WM+'5/51/IPod_classic.png',t:'IPod classic.png',a:'Kyro',l:'CC BY 3.0'},
+ buds:{u:WM+'4/48/In-ears-earphones.png',clean:1,t:'In-ears-earphones.png',a:'Ballerinus',l:'CC BY-SA 3.0'},
+ cans:{u:WM+'thumb/d/d8/Headphone-dynamic-premium.png/500px-Headphone-dynamic-premium.png',t:'Headphone-dynamic-premium.png',a:'Vijay Verma',l:'CC0'},
+ laptop:{u:WM+'thumb/a/a9/Laptop_der_Marke_exone_go_20240203_HOF06886_RAW-Export_000276.png/500px-Laptop_der_Marke_exone_go_20240203_HOF06886_RAW-Export_000276.png',t:'Laptop der Marke exone go 20240203 HOF06886 RAW-Export 000276.png',a:'PantheraLeo1359531',l:'CC BY 4.0'},
+ phone:{u:WM+'thumb/f/fa/IPhone_5.png/500px-IPhone_5.png',t:'IPhone 5.png',a:'Zach Vega',l:'CC BY-SA 3.0'},
+ pods:{u:WM+'thumb/4/4e/Wireless_3.0_Earbuds_Transparent_3.png/500px-Wireless_3.0_Earbuds_Transparent_3.png',t:'Wireless 3.0 Earbuds Transparent 3.png',a:'Trent Huss',l:'CC BY-SA 4.0'}};
+// [source, x, y, w, h, rotate, filter] in a 200 x 120 box whose bottom is the shelf
+const TINT=h=>`sepia(.55) saturate(2.2) hue-rotate(${h}deg)`;
+const GEAR={
+ 1970:['A portable cassette player and a tape',[['player',18,14,70,104,-4],['tape',90,74,92,46,-5,TINT(-10)]]],
+ 1980:['A pile of cassette tapes',[['tape',2,72,92,48,-3,TINT(150)],['tape',96,72,96,50,4,TINT(-20)],['tape',52,60,92,48,-9,TINT(80)],['tape',20,34,90,47,8,''],['tape',100,30,90,47,-6,TINT(200)]]],
+ 1990:['A spread of CDs',[['cdA',2,44,72,72,0],['cdB',40,34,74,74,20],['cdA',84,46,72,72,-30],['cdB',120,38,74,74,50],['cdA',62,8,64,64,10]]],
+ 2000:['An MP3 player with wired earbuds',[['mp3',24,10,64,106,-6],['buds',84,58,112,60,-4]]],
+ 2010:['A laptop and over-ear headphones',[['laptop',0,6,124,112,0],['cans',118,36,80,82,-8]]],
+ 2020:['A smartphone and wireless earbuds',[['phone',28,8,54,110,-9],['pods',90,62,104,56,3]]]};
+const gearCache={};
+// photos on a white background get their background cut away here (flood fill from the edges), then trimmed
+function gearImg(k){if(gearCache[k])return gearCache[k];const s=GEAR_SRC[k];
+  return gearCache[k]=fetch(s.u).then(r=>r.blob()).then(async blob=>{
+    if(!s.clean)return URL.createObjectURL(blob);const bm=await createImageBitmap(blob);
+    const W=bm.width,H=bm.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(bm,0,0);
+    const id=g.getImageData(0,0,W,H),d=id.data,seen=new Uint8Array(W*H),st=[];
+    const ok=i=>{const k=i*4,r=d[k],gg=d[k+1],b=d[k+2];return Math.min(r,gg,b)>205&&Math.max(r,gg,b)-Math.min(r,gg,b)<28};
+    for(let x=0;x<W;x++)st.push(x,(H-1)*W+x);for(let y=0;y<H;y++)st.push(y*W,y*W+W-1);
+    while(st.length){const i=st.pop();if(seen[i])continue;seen[i]=1;if(!ok(i))continue;d[i*4+3]=0;const x=i%W,y=(i/W)|0;if(x>0)st.push(i-1);if(x<W-1)st.push(i+1);if(y>0)st.push(i-W);if(y<H-1)st.push(i+W)}
+    for(let i=0;i<W*H;i++){if(!d[i*4+3])continue;let n=0;for(const j of [i-1,i+1,i-W,i+W])if(j>=0&&j<W*H&&!d[j*4+3])n++;if(n)d[i*4+3]=Math.round(d[i*4+3]*(1-n*.18))}
+    let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>12){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    g.putImageData(id,0,0);const c2=document.createElement('canvas');c2.width=x1-x0+1;c2.height=y1-y0+1;c2.getContext('2d').drawImage(c,x0,y0,c2.width,c2.height,0,0,c2.width,c2.height);
+    return URL.createObjectURL(await new Promise(r=>c2.toBlob(r,'image/png')))}).catch(()=>{delete gearCache[k];return ''})}
+const gearHTML=d=>{const G=GEAR[d];if(!G)return'';return `<div class="gear" role="img" aria-label="${G[0]}">${G[1].map(([k,x,y,w,h,r,f])=>`<img data-gear="${k}" alt="" style="left:${x/2}%;top:${y/1.2}%;width:${w/2}%;height:${h/1.2}%;rotate:${r||0}deg;${f?`filter:${f} drop-shadow(0 3px 3px rgba(40,25,10,.45))`:''}">`).join('')}</div>`};
+function fillGear(){document.querySelectorAll('img[data-gear]').forEach(im=>gearImg(im.dataset.gear).then(u=>{if(u)im.src=u}))}
 
 // the room under the shelves: console with turntable, flowers and cubbies full of records, wooden floor and rug
 const CONSOLE_SVG=(()=>{let s=17;const R=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -670,10 +674,12 @@ function renderEnd(){
   const rec=y=>{const p=S.picks[y];if(!(p>=0))return`<button class="rec empty tile" data-y="${y}" aria-label="${y}: ${p===-1?'skipped':'not picked yet'}"><span class="slv">${y}<br>${p===-1?'skipped':'not yet'}</span><span class="cap"><b>&nbsp;</b><i>&nbsp;</i></span></button>`;
     const s=DATA[y][p],c=cover(s);return`<button class="rec tile" data-y="${y}" aria-label="${y}: ${esc(s.t)} by ${esc(s.a)}" title="${esc(s.t)} · ${esc(s.a)}"><span class="vin"></span><span class="slv">${c?`<img src="${esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span><span class="tag">${y}</span><span class="cap"><b>${esc(s.t)}</b><i>${esc(s.a)}</i></span></button>`};
   $('#app').innerHTML=`<section class="sign"><h2>Your record shelf</h2><p>${done.length} record${done.length===1?'':'s'} saved${done.length<YEARS.length?' so far':''}. Tap one to go back to its year and listen again or swap it.</p></section>
-  <div class="case">${decs.map((d,k)=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<section class="bay" aria-label="${d}s"><div class="bayhead"><span class="plaque">${d}s<small>${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}</small></span></div><div class="recs2">${ys.slice(0,5).map(rec).join('')}<div class="prop" title="${PROPS[d]?PROPS[d][0]:''}">${propSVG(d)}</div>${ys.slice(5).map(rec).join('')}</div><div class="plank"></div></section>`}).join('')}<div class="console">${CONSOLE_SVG}</div></div>
+  <div class="case">${decs.map((d,k)=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<section class="bay" aria-label="${d}s"><div class="bayhead"><span class="plaque">${d}s<small>${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}</small></span></div><div class="recs2">${ys.slice(0,5).map(rec).join('')}<div class="prop" title="${GEAR[d]?GEAR[d][0]:''}">${gearHTML(d)}</div>${ys.slice(5).map(rec).join('')}</div><div class="plank"></div></section>`}).join('')}<div class="console">${CONSOLE_SVG}</div></div>
   <div class="shelfacts"><button id="savepic" class="btn-acc">Save shelf as picture</button><button id="copy">Copy my list</button></div>
   <details class="tl"><summary>Track list</summary><div class="tracks">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<h3>${d}s</h3>`+ys.map(y=>{const p=S.picks[y];return`<div><span>${y}</span><p style="margin:0">${p>=0?`${esc(DATA[y][p].t)} <span class="note" style="font-weight:400">${esc(DATA[y][p].a)}</span>`:'<span class="note">'+(p===-1?'skipped':'not yet')+'</span>'}</p></div>`}).join('')}).join('')}</div></details>
+  <details class="tl"><summary>Photo credits</summary><p class="note">Device photos from Wikimedia Commons: ${Object.values(GEAR_SRC).map(s=>`<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(s.t.replace(/ /g,'_'))}" target="_blank" rel="noopener">${esc(s.t.replace(/\.png$/,''))}</a> by ${esc(s.a)} (${s.l})`).join(', ')}. Backgrounds removed and cropped.</p></details>
   <p class="shelfnote"><button id="again" class="link">Start over</button></p>`;
+  fillGear();
   renderBar();
 }
 
@@ -686,21 +692,22 @@ function woodFill(g,x,y,w,h,base,dark,vertical,seed){
   for(let i=0;i<n;i++){g.globalAlpha=.02+rnd()*.04;g.fillStyle=rnd()<.5?dark:'#ffffff';const p=(vertical?x:y)+i*14+rnd()*8;
     if(vertical)g.fillRect(p,y,1+rnd()*2,h);else g.fillRect(x,p,w,1+rnd()*2)}
   g.restore();g.globalAlpha=1}
+function wrapText(g,t,max,n){const w=String(t).split(/\s+/),L=[];let cur='';for(const x of w){const tr=cur?cur+' '+x:x;if(g.measureText(tr).width<=max||!cur)cur=tr;else{L.push(cur);cur=x}}if(cur)L.push(cur);if(L.length>n){L.length=n;L[n-1]=fitText(g,L[n-1]+' …',max).replace(/ …$/,'…')}return L.map(l=>g.measureText(l).width>max?fitText(g,l,max):l)}
 function fitText(g,t,max){if(g.measureText(t).width<=max)return t;while(t.length>1&&g.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'}
 async function saveShelfPicture(){
   const btns=document.querySelectorAll('#savepic');btns.forEach(b=>{b.disabled=true;b.textContent='Making your picture…'});
   try{
     try{await Promise.all([document.fonts.load('40px "Archivo Black"'),document.fonts.load('800 16px Archivo'),document.fonts.load('600 16px Archivo')])}catch{}
     const decs=[...new Set(YEARS.map(y=>Math.floor(y/10)*10))];
-    const cell=112,gap=30,propW=170,W=1700,padX=55,top=170,bayH=244,conH=Math.round(W*0.3),H=top+decs.length*(bayH+26)+conH;
+    const cell=112,gap=30,propW=170,W=1700,padX=55,top=170,bayH=280,conH=Math.round(W*0.3),H=top+decs.length*(bayH+26)+conH;
     const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
     const wall=g.createLinearGradient(0,0,0,H);wall.addColorStop(0,'#ece1cb');wall.addColorStop(.7,'#e1d3b9');wall.addColorStop(1,'#d3c2a3');g.fillStyle=wall;g.fillRect(0,0,W,H);
     const glow=g.createRadialGradient(W/2,260,40,W/2,260,W*.6);glow.addColorStop(0,'rgba(255,242,215,.6)');glow.addColorStop(1,'rgba(255,242,215,0)');g.fillStyle=glow;g.fillRect(0,0,W,H);
     g.fillStyle='#f6eee0';g.fillRect(0,0,W,14);g.fillStyle='rgba(60,40,20,.12)';g.fillRect(0,14,W,3);
     g.textAlign='center';g.fillStyle='#2d241b';g.font='50px "Archivo Black", sans-serif';g.fillText('My record shelf',W/2,84);
     const n=YEARS.filter(y=>S.picks[y]>=0).length;
-    g.fillStyle='#6b5a48';g.font='600 20px Archivo, sans-serif';g.fillText(`${n} of ${YEARS.length} years saved · Save One Song · 1970 to 2026`,W/2,120);
-    const props={};await Promise.all(decs.map(d=>new Promise(r=>{const s=propSVG(d);if(!s)return r();const im=new Image();im.onload=()=>{props[d]=im;r()};im.onerror=()=>r();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)})));
+    g.fillStyle='#6b5a48';g.font='600 20px Archivo, sans-serif';g.fillText('Save One Song · 1970 to 2026',W/2,120);
+    const gimg={};await Promise.all(Object.keys(GEAR_SRC).map(async k=>{const u=await gearImg(k);if(u)gimg[k]=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u})}));
     const room=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(CONSOLE_SVG)});
     const imgs={};await Promise.all(YEARS.map(async y=>{const p=S.picks[y];if(p>=0)imgs[y]=await loadCORS(cover(DATA[y][p]))}));
     decs.forEach((d,k)=>{
@@ -720,15 +727,17 @@ async function saveShelfPicture(){
           const im=imgs[y];if(im)g.drawImage(im,x,ry,cell,cell);
           const gl=g.createLinearGradient(x,ry,x+cell,ry+cell);gl.addColorStop(0,'rgba(255,255,255,.14)');gl.addColorStop(.4,'rgba(255,255,255,0)');gl.addColorStop(1,'rgba(0,0,0,.15)');g.fillStyle=gl;g.fillRect(x,ry,cell,cell);
           g.save();g.translate(x+4,ry);g.rotate(-.12);g.fillStyle='#ffd84a';g.fillRect(-6,-10,44,20);g.fillStyle='#1a1208';g.font='800 13px Archivo, sans-serif';g.textAlign='center';g.fillText(y,16,5);g.restore();
-          const s=DATA[y][p];g.textAlign='center';g.fillStyle='#2d241b';g.font='800 14px Archivo, sans-serif';g.fillText(fitText(g,s.t,cell+gap-4),x+cell/2,ry+cell+22);
-          g.fillStyle='#6b5a48';g.font='600 12px Archivo, sans-serif';g.fillText(fitText(g,s.a,cell+gap-4),x+cell/2,ry+cell+39);
+          const s=DATA[y][p];g.textAlign='center';g.fillStyle='#2d241b';g.font='800 14px Archivo, sans-serif';const tl=wrapText(g,s.t,cell+gap-6,2);tl.forEach((l,j)=>g.fillText(l,x+cell/2,ry+cell+22+j*17));
+          g.fillStyle='#6b5a48';g.font='600 12px Archivo, sans-serif';wrapText(g,s.a,cell+gap-6,2).forEach((l,j)=>g.fillText(l,x+cell/2,ry+cell+24+tl.length*17+j*15));
         }else{
           g.setLineDash([6,5]);g.strokeStyle='rgba(45,36,27,.3)';g.lineWidth=2;g.strokeRect(x+1,ry+1,cell-2,cell-2);g.setLineDash([]);
           g.fillStyle='#8a7a66';g.textAlign='center';g.font='800 14px Archivo, sans-serif';g.fillText(y,x+cell/2,ry+cell/2-2);g.font='600 12px Archivo, sans-serif';g.fillText(p===-1?'skipped':'not yet',x+cell/2,ry+cell/2+16);
         }
       });
       const ly=y0+bayH-20;
-      if(props[d]){const pw=propW,ph=pw*.6,px=padX+5*(cell+gap),py=ly-ph+4;g.save();g.shadowColor='rgba(60,40,20,.35)';g.shadowBlur=8;g.shadowOffsetY=5;g.drawImage(props[d],px,py,pw,ph);g.restore()}
+      if(GEAR[d]){const pw=propW+gap,ph=pw*.6,px=padX+5*(cell+gap)-gap/2,py=ly-ph+2,sc=pw/200;
+        for(const [kk,x,y,w,h,r,f] of GEAR[d][1]){const im=gimg[kk];if(!im)continue;const bw=w*sc,bh=h*sc,s=Math.min(bw/im.width,bh/im.height),iw=im.width*s,ih=im.height*s;
+          g.save();g.translate(px+(x+w/2)*sc,py+(y+h/2)*sc);g.rotate((r||0)*Math.PI/180);g.filter=(f||'')+' drop-shadow(0 3px 3px rgba(40,25,10,.45))';g.drawImage(im,-iw/2,-ih/2,iw,ih);g.restore()}}
       // the wooden ledge
       const lg=g.createLinearGradient(0,ly,0,ly+14);lg.addColorStop(0,'#93623a');lg.addColorStop(.55,'#714728');lg.addColorStop(1,'#4d2f18');
       g.save();g.shadowColor='rgba(70,45,20,.35)';g.shadowBlur=14;g.shadowOffsetY=10;g.fillStyle=lg;g.fillRect(padX-16,ly,W-2*(padX-16),14);g.restore();
