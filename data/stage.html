@@ -636,7 +636,7 @@ async function saveShelfPicture(){
   try{
     try{await Promise.all([document.fonts.load('40px "Archivo Black"'),document.fonts.load('800 16px Archivo'),document.fonts.load('600 16px Archivo')])}catch{}
     const decs=[...new Set(YEARS.map(y=>Math.floor(y/10)*10))];
-    const cell=128,gap=12,W=1520,padX=66,top=150,bayH=286,H=top+decs.length*(bayH+16)+86;
+    const cell=128,gap=12,W=1520,padX=66,top=150,bayH=318,H=top+decs.length*(bayH+16)+86;
     const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
     const wall=g.createLinearGradient(0,0,0,H);wall.addColorStop(0,'#1a1411');wall.addColorStop(1,'#0c0907');g.fillStyle=wall;g.fillRect(0,0,W,H);
     g.textAlign='center';g.fillStyle='#f1ead9';g.font='46px "Archivo Black", sans-serif';g.fillText('My record shelf',W/2,66);
@@ -656,9 +656,8 @@ async function saveShelfPicture(){
       g.fillStyle=pl;g.beginPath();g.roundRect(bx+20,y0+14,150,36,5);g.fill();
       g.fillStyle='#3a250e';g.textAlign='left';g.font='22px "Archivo Black", sans-serif';g.fillText(d+'s',bx+40,y0+40);
       const ys=YEARS.filter(y=>y>=d&&y<d+10);g.font='800 13px Archivo, sans-serif';g.globalAlpha=.75;g.fillText(`${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}`,bx+112,y0+39);g.globalAlpha=1;
-      if(stick[d]){g.save();g.translate(bx+bw-62,y0+44);g.rotate(([7,-6,5,-8,6,-5][k%6])*Math.PI/180);g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=8;g.shadowOffsetY=3;g.drawImage(stick[d],-38,-39,76,79);g.restore()}
       ys.forEach((y,i)=>{
-        const x=padX+i*(cell+gap),ry=y0+86,p=S.picks[y];
+        const x=padX+i*(cell+gap),ry=y0+124,p=S.picks[y];
         if(p>=0){
           // record peeking out of the sleeve
           g.fillStyle='#0d0d0d';g.beginPath();g.arc(x+cell/2,ry,cell*.44,Math.PI,0);g.fill();
@@ -675,6 +674,7 @@ async function saveShelfPicture(){
           g.fillStyle='rgba(255,255,255,.35)';g.textAlign='center';g.font='800 14px Archivo, sans-serif';g.fillText(y,x+cell/2,ry+cell/2-2);g.font='600 12px Archivo, sans-serif';g.fillText(p===-1?'skipped':'not yet',x+cell/2,ry+cell/2+16);
         }
       });
+      if(stick[d]){g.save();g.translate(bx+bw-56,y0+40);g.rotate(([7,-6,5,-8,6,-5][k%6])*Math.PI/180);g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=8;g.shadowOffsetY=3;g.drawImage(stick[d],-32,-33,64,66);g.restore()}
       // the shelf plank
       const py=y0+bayH-18,pg=g.createLinearGradient(0,py,0,py+18);pg.addColorStop(0,'#d39a60');pg.addColorStop(.35,'#a3703f');pg.addColorStop(1,'#56361a');
       g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=12;g.shadowOffsetY=8;g.fillStyle=pg;g.fillRect(bx-10,py,bw+20,18);g.restore();
