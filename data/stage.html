@@ -148,7 +148,7 @@ body.playing.inyear{padding-bottom:0}
 .plaque small{font-family:Archivo,sans-serif;font-weight:800;font-size:.6em;opacity:.7;margin-left:8px;letter-spacing:.04em}
 .sticker{width:clamp(58px,7vw,82px);flex:none;rotate:var(--r,6deg);filter:drop-shadow(0 4px 5px rgba(0,0,0,.55));margin:-6px 4px -10px 0}
 .sticker svg{display:block;width:100%;height:auto}
-.recs2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.8fr) repeat(5,minmax(0,1fr));gap:clamp(8px,1.4vw,18px) clamp(16px,2.8vw,32px);align-items:end;position:relative;z-index:1;padding-right:clamp(8px,1.4vw,16px)}
+.recs2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,2.4fr) repeat(5,minmax(0,1fr));gap:clamp(8px,1.4vw,18px) clamp(16px,2.8vw,32px);align-items:end;position:relative;z-index:1;padding-right:clamp(8px,1.4vw,16px)}
 @media(max-width:900px){.recs2{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:16px}.prop{order:3;grid-column:1/-1;justify-self:end;width:min(62%,300px)}}
 .prop{align-self:end;margin-bottom:-2px}
 .gear{position:relative;width:100%;aspect-ratio:200/120}
@@ -699,7 +699,7 @@ async function saveShelfPicture(){
   try{
     try{await Promise.all([document.fonts.load('40px "Archivo Black"'),document.fonts.load('800 16px Archivo'),document.fonts.load('600 16px Archivo')])}catch{}
     const decs=[...new Set(YEARS.map(y=>Math.floor(y/10)*10))];
-    const cell=112,gap=30,propW=170,W=1700,padX=55,top=170,bayH=280,conH=Math.round(W*0.3),H=top+decs.length*(bayH+26)+conH;
+    const cell=112,gap=30,propW=260,W=1800,padX=60,top=170,bayH=280,conH=Math.round(W*0.3),H=top+decs.length*(bayH+26)+conH;
     const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
     const wall=g.createLinearGradient(0,0,0,H);wall.addColorStop(0,'#ece1cb');wall.addColorStop(.7,'#e1d3b9');wall.addColorStop(1,'#d3c2a3');g.fillStyle=wall;g.fillRect(0,0,W,H);
     const glow=g.createRadialGradient(W/2,260,40,W/2,260,W*.6);glow.addColorStop(0,'rgba(255,242,215,.6)');glow.addColorStop(1,'rgba(255,242,215,0)');g.fillStyle=glow;g.fillRect(0,0,W,H);
