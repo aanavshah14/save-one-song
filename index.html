@@ -137,8 +137,8 @@ body.playing.inyear{padding-bottom:0}
 .sign{text-align:center;margin:26px 0 6px}
 .sign h2{display:inline-block;font-size:clamp(30px,5vw,54px);color:var(--acc);text-shadow:0 0 18px rgba(255,90,60,.45),0 0 2px #ffb3a3;border:3px solid var(--acc);border-radius:14px;padding:6px 22px 10px;box-shadow:0 0 22px rgba(255,90,60,.25),inset 0 0 16px rgba(255,90,60,.18)}
 .sign p{margin:12px 0 0;color:var(--mute)}
-.case{max-width:1180px;margin:26px auto 12px;padding:16px 16px 18px;border-radius:6px;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 1.5%,transparent 98.5%,rgba(0,0,0,.28)),repeating-linear-gradient(177deg,rgba(255,255,255,.04) 0 2px,transparent 2px 9px,rgba(0,0,0,.07) 9px 10px,transparent 10px 17px,rgba(0,0,0,.04) 17px 21px,transparent 21px 26px),linear-gradient(100deg,#8b5a32,#a06c3e 28%,#83552e 55%,#9a663a 80%,#86572f);box-shadow:0 34px 70px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.15)}
-.bay{position:relative;padding:14px clamp(10px,1.6vw,20px) 0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 1px,transparent 1px 6px,rgba(255,255,255,.03) 6px 8px,transparent 8px 15px,rgba(0,0,0,.12) 15px 16px,transparent 16px 23px),linear-gradient(90deg,#3c2615,#4b301b 30%,#3e2716 60%,#48301c);box-shadow:inset 0 22px 26px rgba(0,0,0,.6),inset 10px 0 16px rgba(0,0,0,.4),inset -10px 0 16px rgba(0,0,0,.4)}
+.case{max-width:1180px;margin:26px auto 12px;padding:16px 16px 18px;border-radius:6px;background:linear-gradient(90deg,rgba(0,0,0,.25),transparent 1.5%,transparent 98.5%,rgba(0,0,0,.25)),radial-gradient(120% 60% at 30% 20%,rgba(255,220,170,.12),transparent 60%),repeating-linear-gradient(178deg,rgba(0,0,0,.035) 0 3px,transparent 3px 26px),linear-gradient(100deg,#8e5c33,#9a683b 35%,#8a5a31 65%,#94633a);box-shadow:0 34px 70px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.15)}
+.bay{position:relative;padding:14px clamp(10px,1.6vw,20px) 0;background:radial-gradient(90% 70% at 50% 0,rgba(255,200,150,.06),transparent 70%),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 2px,transparent 2px 34px),linear-gradient(90deg,#3f2817,#4a301c 45%,#42291a);box-shadow:inset 0 22px 26px rgba(0,0,0,.6),inset 10px 0 16px rgba(0,0,0,.4),inset -10px 0 16px rgba(0,0,0,.4)}
 .bay+.bay{margin-top:14px}
 .bayhead{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;margin-bottom:12px}
 .plaque{position:relative;font-family:"Archivo Black",sans-serif;font-size:clamp(15px,1.9vw,21px);padding:5px 22px;border-radius:4px;background:linear-gradient(#eccd85,#c39445 50%,#94692a);color:#3a250e;text-shadow:0 1px 0 rgba(255,255,255,.4);box-shadow:0 3px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.25)}
@@ -149,7 +149,7 @@ body.playing.inyear{padding-bottom:0}
 .sticker svg{display:block;width:100%;height:auto}
 .recs2{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(6px,1vw,12px);align-items:end;position:relative;z-index:1}
 @media(max-width:900px){.recs2{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:14px}}
-.plank{position:relative;z-index:2;height:18px;margin:6px calc(-1 * clamp(10px,1.6vw,20px)) 0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 4px),linear-gradient(#c99058,#a3703f 30%,#7d4f25 75%,#56361a);border-top:1px solid #e2ad74;box-shadow:0 9px 12px rgba(0,0,0,.55)}
+.plank{position:relative;z-index:2;height:18px;margin:6px calc(-1 * clamp(10px,1.6vw,20px)) 0;background:linear-gradient(#c99058,#a3703f 30%,#7d4f25 75%,#56361a);border-top:1px solid #e2ad74;box-shadow:0 9px 12px rgba(0,0,0,.55)}
 .shelfacts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 4px}
 .recs{display:grid;grid-template-columns:clamp(46px,8%,78px) repeat(5,minmax(0,1fr));gap:clamp(8px,2vw,22px);align-items:end}
 .rec{position:relative;display:block;width:100%;border:0;background:none;padding:30% 0 0;min-height:0;border-radius:0;cursor:pointer;text-align:center;color:inherit}
@@ -614,7 +614,7 @@ function renderEnd(){
   const rec=y=>{const p=S.picks[y];if(!(p>=0))return`<button class="rec empty tile" data-y="${y}" aria-label="${y}: ${p===-1?'skipped':'not picked yet'}"><span class="slv">${y}<br>${p===-1?'skipped':'not yet'}</span><span class="cap"><b>&nbsp;</b><i>&nbsp;</i></span></button>`;
     const s=DATA[y][p],c=cover(s);return`<button class="rec tile" data-y="${y}" aria-label="${y}: ${esc(s.t)} by ${esc(s.a)}" title="${esc(s.t)} · ${esc(s.a)}"><span class="vin"></span><span class="slv">${c?`<img src="${esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span><span class="tag">${y}</span><span class="cap"><b>${esc(s.t)}</b><i>${esc(s.a)}</i></span></button>`};
   $('#app').innerHTML=`<section class="sign"><h2>Your record shelf</h2><p>${done.length} record${done.length===1?'':'s'} saved${done.length<YEARS.length?' so far':''}. Tap one to go back to its year and listen again or swap it.</p></section>
-  <div class="case">${decs.map((d,k)=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<section class="bay" aria-label="${d}s"><div class="bayhead"><span class="plaque">${d}s<small>${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}</small></span><span class="sticker" style="--r:${[7,-6,5,-8,6,-5][k%6]}deg" title="How we listened in the ${d}s">${stickerSVG(d)}</span></div><div class="recs2">${ys.map(rec).join('')}</div><div class="plank"></div></section>`}).join('')}</div>
+  <div class="case">${decs.map((d,k)=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<section class="bay" aria-label="${d}s"><div class="bayhead"><span class="plaque">${d}s<small>${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}</small></span></div><div class="recs2">${ys.map(rec).join('')}</div><div class="plank"></div></section>`}).join('')}</div>
   <div class="shelfacts"><button id="savepic" class="btn-acc">Save shelf as picture</button><button id="copy">Copy my list</button></div>
   <details class="tl"><summary>Track list</summary><div class="tracks">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<h3>${d}s</h3>`+ys.map(y=>{const p=S.picks[y];return`<div><span>${y}</span><p style="margin:0">${p>=0?`${esc(DATA[y][p].t)} <span class="note" style="font-weight:400">${esc(DATA[y][p].a)}</span>`:'<span class="note">'+(p===-1?'skipped':'not yet')+'</span>'}</p></div>`}).join('')}).join('')}</div></details>
   <p class="shelfnote"><button id="again" class="link">Start over</button></p>`;
@@ -626,8 +626,8 @@ function loadCORS(u){return new Promise(r=>{if(!u)return r(null);const im=new Im
 function woodFill(g,x,y,w,h,base,dark,vertical,seed){
   g.fillStyle=base;g.fillRect(x,y,w,h);let s=seed||7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
   g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
-  const n=vertical?w/3:h/3;
-  for(let i=0;i<n;i++){g.globalAlpha=.05+rnd()*.12;g.fillStyle=rnd()<.5?dark:'#ffffff';const p=(vertical?x:y)+i*3+rnd()*2;
+  const n=vertical?w/14:h/14;
+  for(let i=0;i<n;i++){g.globalAlpha=.02+rnd()*.04;g.fillStyle=rnd()<.5?dark:'#ffffff';const p=(vertical?x:y)+i*14+rnd()*8;
     if(vertical)g.fillRect(p,y,1+rnd()*2,h);else g.fillRect(x,p,w,1+rnd()*2)}
   g.restore();g.globalAlpha=1}
 function fitText(g,t,max){if(g.measureText(t).width<=max)return t;while(t.length>1&&g.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'}
@@ -646,7 +646,6 @@ async function saveShelfPicture(){
     woodFill(g,30,124,W-60,H-124-40,'#8b5a32','#3b2412',true,11);
     g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=2;g.strokeRect(31,125,W-62,H-124-42);
     const imgs={};await Promise.all(YEARS.map(async y=>{const p=S.picks[y];if(p>=0)imgs[y]=await loadCORS(cover(DATA[y][p]))}));
-    const stick={};await Promise.all(decs.map(d=>new Promise(r=>{const im=new Image();im.onload=()=>{stick[d]=im;r()};im.onerror=()=>r();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(stickerSVG(d))})));
     decs.forEach((d,k)=>{
       const y0=top+k*(bayH+16),bx=48,bw=W-96;
       woodFill(g,bx,y0,bw,bayH,'#432a18','#1c1007',true,31+k);
@@ -674,7 +673,6 @@ async function saveShelfPicture(){
           g.fillStyle='rgba(255,255,255,.35)';g.textAlign='center';g.font='800 14px Archivo, sans-serif';g.fillText(y,x+cell/2,ry+cell/2-2);g.font='600 12px Archivo, sans-serif';g.fillText(p===-1?'skipped':'not yet',x+cell/2,ry+cell/2+16);
         }
       });
-      if(stick[d]){g.save();g.translate(bx+bw-56,y0+40);g.rotate(([7,-6,5,-8,6,-5][k%6])*Math.PI/180);g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=8;g.shadowOffsetY=3;g.drawImage(stick[d],-32,-33,64,66);g.restore()}
       // the shelf plank
       const py=y0+bayH-18,pg=g.createLinearGradient(0,py,0,py+18);pg.addColorStop(0,'#d39a60');pg.addColorStop(.35,'#a3703f');pg.addColorStop(1,'#56361a');
       g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=12;g.shadowOffsetY=8;g.fillStyle=pg;g.fillRect(bx-10,py,bw+20,18);g.restore();
