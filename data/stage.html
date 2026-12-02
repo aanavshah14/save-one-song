@@ -137,9 +137,15 @@ body.playing.inyear{padding-bottom:0}
 .sign{text-align:center;margin:26px 0 6px}
 .sign h2{display:inline-block;font-size:clamp(30px,5vw,54px);color:var(--acc);text-shadow:0 0 18px rgba(255,90,60,.45),0 0 2px #ffb3a3;border:3px solid var(--acc);border-radius:14px;padding:6px 22px 10px;box-shadow:0 0 22px rgba(255,90,60,.25),inset 0 0 16px rgba(255,90,60,.18)}
 .sign p{margin:12px 0 0;color:var(--mute)}
-.case{position:relative;max-width:1480px;margin:26px auto 12px;border-radius:8px;padding:clamp(12px,1.8vw,20px);background:radial-gradient(120% 70% at 30% 10%,rgba(255,210,160,.12),transparent 60%),linear-gradient(100deg,#7a4a28,#8f5b34 35%,#7d4d2b 65%,#8b5731);box-shadow:0 34px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,220,180,.25),inset 0 0 0 1px rgba(0,0,0,.35)}
-.bay{position:relative;padding:14px clamp(14px,2.6vw,34px) 0;background:radial-gradient(90% 80% at 50% 10%,rgba(255,190,130,.10),transparent 70%),linear-gradient(#3e2616,#4a2e1b 50%,#3b2415);box-shadow:inset 0 18px 24px rgba(0,0,0,.55),inset 12px 0 18px rgba(0,0,0,.35),inset -12px 0 18px rgba(0,0,0,.35);border-radius:3px}
-.bay+.bay{margin-top:clamp(12px,1.8vw,20px)}
+.shelfroom{position:relative;margin:26px auto 12px;border-radius:10px;overflow:hidden;padding:clamp(26px,4vw,56px) clamp(10px,4vw,64px) 0;background:repeating-linear-gradient(180deg,rgba(0,0,0,.38) 0 2px,rgba(255,255,255,.04) 2px 3px,transparent 3px 70px),linear-gradient(90deg,#5f5143,#6f5f4e 22%,#655646 48%,#726150 74%,#5e5042);box-shadow:0 34px 70px rgba(0,0,0,.65)}
+.shelfroom::after{content:"";display:block;height:clamp(26px,4vw,48px);margin:0 calc(-1 * clamp(10px,4vw,64px));background:repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 2px,transparent 2px 160px),linear-gradient(#9a7650,#7f5f3f)}
+.case{position:relative;max-width:1400px;margin:0 auto;padding:0 clamp(10px,1.4vw,18px);background:linear-gradient(90deg,#8d6440,#a97c50 18%,#9b7047 50%,#ad8053 82%,#8a613d);box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.25)}
+.crown{height:clamp(18px,2vw,26px);margin:0 calc(-1 * clamp(22px,2.6vw,34px));background:linear-gradient(#c49a68,#a87b4f 45%,#8a613d);border-radius:2px 2px 0 0;box-shadow:0 6px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,230,190,.45)}
+.crown+.back{border-top:clamp(8px,1vw,12px) solid #9b7047}
+.back{padding:clamp(14px,2vw,24px) clamp(14px,2.6vw,34px) 4px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.32) 0 2px,transparent 2px 52px),repeating-linear-gradient(90deg,rgba(255,215,160,.05) 0 52px,rgba(0,0,0,.06) 52px 104px,rgba(255,215,160,.025) 104px 156px),linear-gradient(#5b3c24,#6c482a 45%,#5a3b22);box-shadow:inset 0 22px 30px rgba(0,0,0,.45),inset 16px 0 22px rgba(0,0,0,.35),inset -16px 0 22px rgba(0,0,0,.35)}
+.plinth{height:clamp(22px,2.6vw,34px);margin:0 calc(-1 * clamp(14px,1.8vw,22px));background:linear-gradient(#a87b4f,#8a613d 60%,#6c4a2c);box-shadow:0 8px 12px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,230,190,.35)}
+.bay{position:relative;padding:4px 0 0}
+.bay+.bay{margin-top:clamp(16px,2.4vw,28px)}
 .bayhead{display:flex;align-items:center;justify-content:center;min-height:36px;margin-bottom:16px}
 .plaque{position:relative;font-family:"Archivo Black",sans-serif;font-size:clamp(15px,1.8vw,20px);padding:5px 24px;border-radius:4px;background:linear-gradient(#eccd85,#c39445 50%,#94692a);color:#3a250e;text-shadow:0 1px 0 rgba(255,255,255,.4);box-shadow:0 3px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.55)}
 .plaque::before,.plaque::after{content:"";position:absolute;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f4e2b0,#6d4c1c)}.plaque::before{left:8px}.plaque::after{right:8px}
@@ -149,7 +155,8 @@ body.playing.inyear{padding-bottom:0}
 .sticker svg{display:block;width:100%;height:auto}
 .recs2{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px clamp(18px,2.8vw,34px);align-items:end;padding:0 clamp(18px,4vw,46px) 0 0}
 .rec .slv{border-radius:2px}
-.plank{position:relative;z-index:2;height:18px;margin:2px calc(-1 * clamp(14px,2.6vw,34px)) 16px;background:linear-gradient(#c99058,#a3703f 30%,#7d4f25 72%,#56361a);border-top:1px solid #e2ad74;box-shadow:0 10px 14px rgba(0,0,0,.55)}
+.plank{position:relative;z-index:2;height:16px;margin:4px calc(-1 * clamp(14px,2.6vw,34px)) 0;background:linear-gradient(#d2a874,#b4875a 35%,#91663f 80%,#704c2c);border-top:1px solid #e7c08e;box-shadow:0 10px 14px rgba(0,0,0,.5)}
+.plank::before,.plank::after{content:"";position:absolute;top:100%;width:14px;height:16px;background:linear-gradient(90deg,#8a613d,#a87b4f);clip-path:polygon(0 0,100% 0,100% 30%,30% 100%,0 100%)}.plank::before{left:clamp(26px,4vw,60px)}.plank::after{right:clamp(26px,4vw,60px);transform:scaleX(-1)}
 .bay>.plank:last-child{margin-bottom:0}
 @media(max-width:900px){.recs2{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:18px;column-gap:clamp(22px,5vw,40px)}}
 .shelfacts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 4px}
@@ -610,7 +617,7 @@ function renderEnd(){
   const rec=y=>{const p=S.picks[y];if(!(p>=0))return`<button class="rec empty tile" data-y="${y}" aria-label="${y}: ${p===-1?'skipped':'not picked yet'}"><span class="slv">${y}<br>${p===-1?'skipped':'not yet'}</span><span class="cap"><b>&nbsp;</b><i>&nbsp;</i></span></button>`;
     const s=DATA[y][p],c=cover(s);return`<button class="rec tile" data-y="${y}" aria-label="${y}: ${esc(s.t)} by ${esc(s.a)}" title="${esc(s.t)} · ${esc(s.a)}"><span class="vin"></span><span class="slv">${c?`<img src="${esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span><span class="tag">${y}</span><span class="cap"><b>${esc(s.t)}</b><i>${esc(s.a)}</i></span></button>`};
   $('#app').innerHTML=`<section class="sign"><h2>Your record shelf</h2><p>${done.length} record${done.length===1?'':'s'} saved${done.length<YEARS.length?' so far':''}. Tap one to go back to its year and listen again or swap it.</p></section>
-  <div class="case">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10),rows=[ys];return`<section class="bay" aria-label="${d}s"><div class="bayhead"><span class="plaque">${d}s<small>${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}</small></span></div>${rows.map(r=>`<div class="recs2">${r.map(rec).join('')}</div><div class="plank"></div>`).join('')}</section>`}).join('')}</div>
+  <div class="shelfroom"><div class="case"><div class="crown"></div><div class="back">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10),rows=[ys];return`<section class="bay" aria-label="${d}s"><div class="bayhead"><span class="plaque">${d}s<small>${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}</small></span></div>${rows.map(r=>`<div class="recs2">${r.map(rec).join('')}</div><div class="plank"></div>`).join('')}</section>`}).join('')}</div><div class="plinth"></div></div></div>
   <div class="shelfacts"><button id="savepic" class="btn-acc">Save shelf as picture</button><button id="copy">Copy my list</button></div>
   <details class="tl"><summary>Track list</summary><div class="tracks">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<h3>${d}s</h3>`+ys.map(y=>{const p=S.picks[y];return`<div><span>${y}</span><p style="margin:0">${p>=0?`${esc(DATA[y][p].t)} <span class="note" style="font-weight:400">${esc(DATA[y][p].a)}</span>`:'<span class="note">'+(p===-1?'skipped':'not yet')+'</span>'}</p></div>`}).join('')}).join('')}</div></details>
   <p class="shelfnote"><button id="again" class="link">Start over</button></p>`;
@@ -633,25 +640,35 @@ async function saveShelfPicture(){
   try{
     try{await Promise.all([document.fonts.load('40px "Archivo Black"'),document.fonts.load('800 16px Archivo'),document.fonts.load('600 16px Archivo')])}catch{}
     const decs=[...new Set(YEARS.map(y=>Math.floor(y/10)*10))];
-    // a wooden record cabinet: one bay per decade, two shelves of five records each
-    const PER=10,cell=150,gap=46,W=2000,padX=Math.round((W-(PER*cell+(PER-1)*gap)-26)/2),top=150,head=58,rowH=cell+92,boardH=18,bayGap=24;
+    // a reclaimed-pine bookcase against a plank wall: crown on top, plank back, one shelf of ten per decade, plinth and floor
+    const PER=10,cell=150,gap=46,W=2000,padX=Math.round((W-(PER*cell+(PER-1)*gap)-26)/2),top=210,head=58,rowH=cell+92,boardH=16,bayGap=24;
     const bays=decs.map(d=>YEARS.filter(y=>y>=d&&y<d+10));
     const bayH=ys=>head+Math.ceil(ys.length/PER)*(rowH+boardH)+6;
-    const H=top+bays.reduce((s,ys)=>s+bayH(ys)+bayGap,0)+40;
+    const caseTop=top-40,inner=bays.reduce((s,ys)=>s+bayH(ys)+bayGap,0),H=caseTop+60+inner+60+90;
     const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-    const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#16110d');bg.addColorStop(1,'#0b0806');g.fillStyle=bg;g.fillRect(0,0,W,H);
-    g.textAlign='center';g.fillStyle='#f1ead9';g.font='50px "Archivo Black", sans-serif';g.fillText('My record shelf',W/2,74);
-    g.fillStyle='#a59f93';g.font='600 20px Archivo, sans-serif';g.fillText('Save One Song · 1970 to 2026',W/2,110);
-    const fx=24,fw=W-48,fy=top-16;
-    const fr=g.createLinearGradient(0,0,W,0);fr.addColorStop(0,'#7a4a28');fr.addColorStop(.35,'#8f5b34');fr.addColorStop(.65,'#7d4d2b');fr.addColorStop(1,'#8b5731');
-    g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=40;g.shadowOffsetY=20;g.fillStyle=fr;g.beginPath();g.roundRect(fx,fy,fw,H-fy-24,10);g.fill();g.restore();
+    // weathered plank wall
+    const wl=g.createLinearGradient(0,0,W,0);[['0','#5f5143'],['.22','#6f5f4e'],['.48','#655646'],['.74','#726150'],['1','#5e5042']].forEach(([o,cc])=>wl.addColorStop(+o,cc));g.fillStyle=wl;g.fillRect(0,0,W,H);
+    {let s=5;const R=()=>(s=(s*16807)%2147483647)/2147483647;for(let y=0;y<H;y+=70){g.fillStyle='rgba(0,0,0,.38)';g.fillRect(0,y,W,2);g.fillStyle='rgba(255,255,255,.04)';g.fillRect(0,y+2,W,1);g.fillStyle=`rgba(${R()<.5?'0,0,0':'255,240,220'},${(.02+R()*.05).toFixed(3)})`;g.fillRect(0,y+3,W,67)}}
+    g.textAlign='center';g.fillStyle='#f6eee2';g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=10;g.font='54px "Archivo Black", sans-serif';g.fillText('My record shelf',W/2,84);
+    g.fillStyle='#e0d3c0';g.font='600 21px Archivo, sans-serif';g.fillText('Save One Song · 1970 to 2026',W/2,120);g.shadowBlur=0;
+    // floor
+    const fy=H-90,fl=g.createLinearGradient(0,fy,0,H);fl.addColorStop(0,'#9a7650');fl.addColorStop(1,'#7f5f3f');g.fillStyle=fl;g.fillRect(0,fy,W,90);for(let x=0;x<W;x+=160){g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x,fy,2,90)}
+    // bookcase frame, crown and plinth
+    const cx0=40,cw=W-80,bx=cx0+20,bw=cw-40,pine=g.createLinearGradient(cx0,0,cx0+cw,0);[['0','#8d6440'],['.18','#a97c50'],['.5','#9b7047'],['.82','#ad8053'],['1','#8a613d']].forEach(([o,cc])=>pine.addColorStop(+o,cc));
+    g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=36;g.shadowOffsetY=18;g.fillStyle=pine;g.fillRect(cx0,caseTop,cw,fy-caseTop);g.restore();
+    const cr=g.createLinearGradient(0,caseTop-26,0,caseTop+4);cr.addColorStop(0,'#c49a68');cr.addColorStop(.45,'#a87b4f');cr.addColorStop(1,'#8a613d');
+    g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=12;g.shadowOffsetY=6;g.fillStyle=cr;g.fillRect(cx0-24,caseTop-26,cw+48,30);g.restore();
+    const pl0=g.createLinearGradient(0,fy-34,0,fy);pl0.addColorStop(0,'#a87b4f');pl0.addColorStop(.6,'#8a613d');pl0.addColorStop(1,'#6c4a2c');g.fillStyle=pl0;g.fillRect(cx0-16,fy-34,cw+32,34);
+    // plank back panel
+    const backTop=caseTop+16,backH=fy-34-backTop;
+    const bk=g.createLinearGradient(0,backTop,0,backTop+backH);bk.addColorStop(0,'#5b3c24');bk.addColorStop(.45,'#6c482a');bk.addColorStop(1,'#5a3b22');g.fillStyle=bk;g.fillRect(bx,backTop,bw,backH);
+    for(let x=bx,i=0;x<bx+bw;x+=52,i++){g.fillStyle=i%3===0?'rgba(255,215,160,.05)':i%3===1?'rgba(0,0,0,.06)':'rgba(255,215,160,.025)';g.fillRect(x,backTop,52,backH);g.fillStyle='rgba(0,0,0,.32)';g.fillRect(x,backTop,2,backH)}
+    let sh0=g.createLinearGradient(0,backTop,0,backTop+50);sh0.addColorStop(0,'rgba(0,0,0,.5)');sh0.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sh0;g.fillRect(bx,backTop,bw,50);
+    for(const [x0,dir] of [[bx,1],[bx+bw,-1]]){const s2=g.createLinearGradient(x0,0,x0+dir*34,0);s2.addColorStop(0,'rgba(0,0,0,.4)');s2.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=s2;g.fillRect(dir>0?x0:x0-34,backTop,34,backH)}
     const imgs={};await Promise.all(YEARS.map(async y=>{const p=S.picks[y];if(p>=0)imgs[y]=await loadCORS(cover(DATA[y][p]))}));
-    let y0=top;
+    let y0=backTop+22;
     bays.forEach((ys,k)=>{
-      const d=decs[k],bh=bayH(ys),bx=fx+18,bw=fw-36;
-      const bk=g.createLinearGradient(0,y0,0,y0+bh);bk.addColorStop(0,'#3e2616');bk.addColorStop(.5,'#4a2e1b');bk.addColorStop(1,'#3b2415');g.fillStyle=bk;g.fillRect(bx,y0,bw,bh);
-      let sh=g.createLinearGradient(0,y0,0,y0+46);sh.addColorStop(0,'rgba(0,0,0,.55)');sh.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sh;g.fillRect(bx,y0,bw,46);
-      for(const [x0,dir] of [[bx,1],[bx+bw,-1]]){const s2=g.createLinearGradient(x0,0,x0+dir*30,0);s2.addColorStop(0,'rgba(0,0,0,.4)');s2.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=s2;g.fillRect(dir>0?x0:x0-30,y0,30,bh)}
+      const d=decs[k],bh=bayH(ys);
       // brass plaque
       const pw=190,px=W/2-pw/2,pl=g.createLinearGradient(0,y0+12,0,y0+48);pl.addColorStop(0,'#eccd85');pl.addColorStop(.5,'#c39445');pl.addColorStop(1,'#94692a');
       g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=8;g.shadowOffsetY=3;g.fillStyle=pl;g.beginPath();g.roundRect(px,y0+12,pw,36,5);g.fill();g.restore();
@@ -681,12 +698,13 @@ async function saveShelfPicture(){
           }
         });
         // shelf board
-        const by=y0+head+r*(rowH+boardH)+rowH,bd=g.createLinearGradient(0,by,0,by+boardH);bd.addColorStop(0,'#d39a60');bd.addColorStop(.3,'#a3703f');bd.addColorStop(.72,'#7d4f25');bd.addColorStop(1,'#56361a');
-        g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=14;g.shadowOffsetY=9;g.fillStyle=bd;g.fillRect(bx-6,by,bw+12,boardH);g.restore();
+        const by=y0+head+r*(rowH+boardH)+rowH,bd=g.createLinearGradient(0,by,0,by+boardH);bd.addColorStop(0,'#d2a874');bd.addColorStop(.35,'#b4875a');bd.addColorStop(.8,'#91663f');bd.addColorStop(1,'#704c2c');
+        g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=14;g.shadowOffsetY=9;g.fillStyle=bd;g.fillRect(bx,by,bw,boardH);g.restore();
+        g.fillStyle='#93683f';for(const bxx of [bx+70,bx+bw-84]){g.beginPath();g.moveTo(bxx,by+boardH);g.lineTo(bxx+14,by+boardH);g.lineTo(bxx+14,by+boardH+5);g.lineTo(bxx+4,by+boardH+16);g.lineTo(bxx,by+boardH+16);g.closePath();g.fill()}
       }
       y0+=bh+bayGap;
     });
-    g.textAlign='center';g.fillStyle='rgba(241,234,217,.45)';g.font='600 15px Archivo, sans-serif';g.fillText('aanavshah14.github.io/save-one-song',W/2,H-6);
+    g.textAlign='center';g.fillStyle='rgba(255,245,230,.6)';g.font='600 15px Archivo, sans-serif';g.fillText('aanavshah14.github.io/save-one-song',W/2,H-14);
     const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw new Error('no image');
     const file=new File([blob],'my-record-shelf.png',{type:'image/png'});
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'My record shelf'});return}catch(e){if(e&&e.name==='AbortError')return}}
