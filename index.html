@@ -645,7 +645,7 @@ async function saveShelfPicture(){
     try{await Promise.all([document.fonts.load('40px "Archivo Black"'),document.fonts.load('800 16px Archivo'),document.fonts.load('600 16px Archivo')])}catch{}
     const decs=[...new Set(YEARS.map(y=>Math.floor(y/10)*10))];
     // a reclaimed-pine bookcase against a plank wall: crown on top, plank back, one shelf of ten per decade, plinth and floor
-    const PER=10,cell=158,gap=22,W=2000,padX=60+Math.round((W-120-(PER*cell+(PER-1)*gap)-cell*.24)/2),top=372,head=58,rowH=cell+92,boardH=16,bayGap=24;
+    const PER=10,cell=158,gap=22,W=2000,padX=60+Math.round((W-120-(PER*cell+(PER-1)*gap)-cell*.24)/2),top=416,head=58,rowH=cell+92,boardH=16,bayGap=24;
     const bays=decs.map(d=>YEARS.filter(y=>y>=d&&y<d+10));
     const bayH=ys=>head+Math.ceil(ys.length/PER)*(rowH+boardH)+6;
     const caseTop=top-40,inner=bays.reduce((s,ys)=>s+bayH(ys)+bayGap,0),H=caseTop+60+inner+60+90;
@@ -663,7 +663,7 @@ async function saveShelfPicture(){
     {const vx=sx+wRec+5+vr,vy=180;g.save();g.lineCap='round';for(const [b,a] of [[40,.55],[18,.8],[6,1],[0,1]]){g.shadowColor='#19d3ff';g.shadowBlur=b;g.globalAlpha=a;g.strokeStyle=b?'#19d3ff':'#f3ffff';g.lineWidth=b?5:3.5;g.beginPath();g.arc(vx,vy,vr,0,Math.PI*2);g.stroke();g.beginPath();g.arc(vx,vy,vr*.34,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(vx+vr*.78,vy-vr*1.0);g.lineTo(vx+vr*1.05,vy-vr*.78);g.lineTo(vx+vr*.36,vy+vr*.1);g.stroke()}g.restore()}
     neon('rd',sx+wRec+vr*2+10+wRd/2,212,'140px Yellowtail, cursive','#ff2d55','#fff0f3');
     neon('SHELF',W/2+10,282,'600 44px Quicksand, Archivo, sans-serif','#19d3ff','#effeff','16px');
-    g.textAlign='center';g.fillStyle='#e0d3c0';g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=8;g.font='600 20px Archivo, sans-serif';g.fillText('Save One Song · 1970 to 2026',W/2,326);g.shadowBlur=0;
+    g.textAlign='center';g.fillStyle='#e0d3c0';g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=8;g.font='600 20px Archivo, sans-serif';g.fillText('Save One Song · 1970 to 2026',W/2,330);g.shadowBlur=0;
     // floor
     const fy=H-90,fl=g.createLinearGradient(0,fy,0,H);fl.addColorStop(0,'#9a7650');fl.addColorStop(1,'#7f5f3f');g.fillStyle=fl;g.fillRect(0,fy,W,90);for(let x=0;x<W;x+=160){g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x,fy,2,90)}
     // bookcase frame, crown and plinth
