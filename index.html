@@ -59,11 +59,11 @@ body.playing.inyear{padding-bottom:0}
 .card.final .sleeve{cursor:pointer}
 .sleeve::after{content:"";position:absolute;left:3.5%;bottom:3.5%;width:7%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a4b4e,#0e0e0f 55%);box-shadow:0 1px 2px rgba(0,0,0,.8),0 0 0 1px #111;z-index:1}
 .sleeve::before{content:"";position:absolute;left:12.5%;bottom:5.5%;width:2.6%;aspect-ratio:1;border-radius:50%;background:#3a1d17;transition:background .3s,box-shadow .3s;z-index:1}
-.pp{position:absolute;right:3%;bottom:3%;z-index:7;width:clamp(28px,15%,44px);aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:1.5px solid #4a4b4e;background:radial-gradient(circle at 40% 35%,#3c3d41,#17181a 70%);color:var(--ink);display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.7)}
-.pp:hover:not(:disabled){border-color:var(--ink)}
+.pp{position:absolute;right:3.5%;bottom:3.5%;z-index:7;width:clamp(22px,11.5%,34px);aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:0;background:var(--ink);color:#151515;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.7),inset 0 -2px 0 rgba(0,0,0,.15)}
+.pp:hover:not(:disabled){filter:brightness(1.08)}
 .pp svg{width:38%;height:38%;fill:currentColor}
 .pp .i-pause{display:none}
-.card.play:not(.paused) .pp{background:var(--acc);border-color:var(--acc);color:#fff}
+.card.play:not(.paused) .pp{background:#ffd84a;color:#151515}
 .card.play:not(.paused) .pp .i-pause{display:block}.card.play:not(.paused) .pp .i-play{display:none}
 .card.play:not(.paused) .sleeve::before{background:var(--acc);box-shadow:0 0 6px var(--acc)}
 .platter{position:absolute;left:2%;top:3.5%;width:88%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f2f2f2 0 .5%,#a9a9a9 1%,#4a4a4a 1.5%,#1a1a1b 1.9%,#0c0c0d 2.4% 5%,#19191a 5.6% 6.2%,#0c0c0d 6.8%);box-shadow:0 0 0 1.5px #e6e6e6,0 0 0 2.5px #6b6b6b,0 0 0 4px #141414,0 8px 22px rgba(0,0,0,.7)}
@@ -244,7 +244,7 @@ const S=Object.assign({view:'intro',year:1970,picks:{},rev:{}},store.get('sos-v2
 S.sig=S.sig||{};for(const y of YEARS)if(S.sig[y]!==SIG[y]){if(S.sig[y]!==undefined||S.picks[y]>=0){delete S.picks[y];delete S.rev[y]}S.sig[y]=SIG[y]}
 S.view=S.view==='end'?'end':'intro';
 let sel=null,justRev=-1;
-const save=()=>store.set('sos-v2',{year:S.year,picks:S.picks,rev:S.rev,view:S.view,sig:S.sig});
+const save=()=>store.set('sos-v2',{year:S.year,picks:S.picks,rev:S.rev,view:S.view,sig:S.sig,instant:!!S.instant});
 const savedCount=()=>YEARS.filter(y=>S.picks[y]>=0).length;
 
 // ---------- Apple previews (30s, ad-free), looked up at play time and remembered ----------
