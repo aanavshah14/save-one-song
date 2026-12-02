@@ -108,6 +108,10 @@ body.playing.inyear{padding-bottom:0}
 .bgart .hp{width:min(30vw,380px);left:4vw;top:-4vh;rotate:-18deg;opacity:.05}
 .bgart .jb{width:min(28vw,360px);right:1vw;bottom:-3vh;opacity:.055}
 .wrap{position:relative;z-index:1}
+.tog{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1.5px solid #4a4a4a;border-radius:99px;color:var(--mute)}
+.tog .bolt{width:10px;height:14px;fill:currentColor}
+.tog[aria-pressed=true]{border-color:#ffd84a;color:#ffd84a;background:rgba(255,216,74,.08)}
+@media(max-width:700px){.tog .tl{display:none}}
 .cnt{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-weight:800;font-size:14px;white-space:nowrap}
 .acts svg{width:12px;height:12px;fill:currentColor;flex:none}
 .card.sel .pick{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:0 3px 0 #8d8676}
@@ -228,6 +232,7 @@ for(const y of YEARS){const ids=[...new Set((CRATES[y]||[]).map(id=>ALL[y].findI
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+const BOLT='<svg class="bolt" viewBox="0 0 10 14" aria-hidden="true"><path d="M6 0L0 8h4l-1 6 7-9H6z"/></svg>';
 const PLAY='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0l9 5-9 5z"/></svg>';
 const STOP='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1h8v8H1z"/></svg>';
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -361,7 +366,7 @@ const IMGS={};
 function warm(url){if(!url)return Promise.resolve();if(!IMGS[url]){const im=new Image();im.referrerPolicy='no-referrer';im.src=url;IMGS[url]=(im.decode?im.decode():new Promise((r,j)=>{im.onload=r;im.onerror=j})).catch(()=>{})}return IMGS[url]}
 function warmYear(y){if(DATA[y])DATA[y].forEach(s=>warm(cover(s)))}
 function prefetch(y){
-  warmYear(y);{const n=nextOpen(y);if(n!=null)setTimeout(()=>warmYear(n),4000)}
+  warmYear(y);{const n=nextOpen(y);if(n!=null)setTimeout(()=>warmYear(n),S.instant?0:4000)}
   loadArt(y);
   DATA[y].forEach(s=>{if(!(s.k in itCache))look(s).then(()=>{if(S.view==='year'&&S.year===y)renderCard(s.i)})});
   prepareYear(y);
@@ -553,7 +558,7 @@ function renderBar(){
   }
   else if(cur!==null){msg=`Saving “${esc(DATA[y][cur].t)}” from ${y}.`;main=`<button id="confirm" class="btn-acc">Save &amp; next year</button>`}
   else{msg='Pick your favourite to save it.';main=`<button class="btn-acc" disabled>Save &amp; next year</button>`}
-  bar.innerHTML=`<div class="wrap"><span class="cnt">${savedCount()}/${YEARS.length} saved</span><span class="msg">${msg}</span><div class="nav"><button id="prev" ${i===0?'disabled':''} aria-label="Previous year">← ${i===0?'':YEARS[i-1]}</button><button class="link" id="skip">Skip year</button>${main}</div></div>`;
+  bar.innerHTML=`<div class="wrap"><span class="cnt">${savedCount()}/${YEARS.length} saved</span><span class="msg">${msg}</span><div class="nav"><button id="inst" class="tog" aria-pressed="${!!S.instant}" title="Instant mode: all ten records out at once">${BOLT}<span class="tl"> Instant</span></button><button id="prev" ${i===0?'disabled':''} aria-label="Previous year">← ${i===0?'':YEARS[i-1]}</button><button class="link" id="skip">Skip year</button>${main}</div></div>`;
   fit();
 }
 // size the records so the year, all ten and the bar fit on one screen
@@ -573,7 +578,8 @@ function renderIntro(){
   $('#app').innerHTML=`<section class="intro">
   <div><h2 class="big">57 years. 570 songs. You can save one from each.</h2>
   <ol><li>Every year from 1970 to 2026 has a crate of ten songs first released that year, picked from its biggest hits and most-streamed songs.</li><li>They reveal themselves one at a time, each playing 5 seconds from its chorus. Click to skip ahead, Space to pause.</li><li>Once all ten are out, 15-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end your saves line the shelves of your own record shop, ready to look back on, copy and share.</li></ol>
-  <div class="row"><button id="go" class="btn-acc">${started?`Continue from ${S.year}`:'Start in 1970'}</button>${started?'<button id="reset" class="link">Start over</button>':''}</div>
+  <div class="row"><button id="go" class="btn-acc">${started?`Continue from ${S.year}`:'Start in 1970'}</button><button id="inst" class="tog" aria-pressed="${!!S.instant}">${BOLT} Instant mode ${S.instant?'on':'off'}</button>${started?'<button id="reset" class="link">Start over</button>':''}</div>
+  <p class="note">Instant mode puts all ten records out straight away, with no countdown or first listen, so you can zoom through your picks.</p>
   <p class="note">Clips are 30-second previews from Apple Music and Deezer, explicit versions where there's a choice, with the original album art.</p><p class="note">Sound on. Keys: Space plays or pauses, → skips to the next song, 1–0 replay songs in the final round, Enter saves.</p></div>
   <div class="hero" aria-hidden="true"><svg viewBox="0 0 460 400">
     <defs><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset=".15" stop-color="#ff5a3c"/><stop offset=".16" stop-color="#111"/><stop offset=".18" stop-color="#222"/><stop offset="1" stop-color="#111"/></radialGradient></defs>
@@ -600,7 +606,8 @@ function renderEnd(){
 function render(){stopAudio();document.body.classList.toggle('playing',S.view!=='intro');document.body.classList.toggle('inyear',S.view==='year');renderStrip();if(S.view==='intro')renderIntro();else if(S.view==='end')renderEnd();else{renderYear();prefetch(S.year)}window.scrollTo({top:0})}
 
 // ---------- actions ----------
-function goYear(y){if(IM)IM.finish(true);AUTO=null;S.view='year';S.year=y;sel=null;save();render()}
+function goYear(y){if(IM)IM.finish(true);AUTO=null;S.view='year';S.year=y;sel=null;if(S.instant&&(S.rev[y]||0)<10)S.rev[y]=10;save();render()}
+function toggleInstant(){S.instant=!S.instant;save();if(S.view==='year'){const y=S.year;if(S.instant&&(S.rev[y]||0)<10){AUTO=null;stopAudio();S.rev[y]=10;save();renderStrip();renderYear()}else renderBar();prefetch(y)}else if(S.view==='intro')renderIntro()}
 function reveal(xf){
   const y=S.year,r=S.rev[y]||0;if(r>=10)return;
   S.rev[y]=r+1;justRev=r;save();
@@ -662,6 +669,7 @@ document.addEventListener('click',e=>{
   switch(t.id){
     case'go':return enterYear(S.picks[S.year]===undefined?S.year:(nextOpen(S.year)??S.year));
     case'reset':case'again':S.picks={};S.rev={};S.year=1970;sel=null;S.view='intro';save();return render();
+    case'inst':return toggleInstant();
     case'startc':return startCrate();
     case'pause':return togglePause();
     case'skipsong':return skipSong();
