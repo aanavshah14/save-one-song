@@ -25,7 +25,7 @@ button:disabled{opacity:.45;cursor:default}
 .btn-acc:active{transform:translateY(2px);box-shadow:0 2px 0 #8f2a17}
 .link{border:0;background:none;text-decoration:underline;font-weight:600;padding:8px 6px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
-body.inyear .wrap{max-width:1560px;padding:0 max(2.5vw,12px)}
+body.inyear .wrap,body.onshelf .wrap{max-width:1560px;padding:0 max(2.5vw,12px)}
 .top{display:flex;justify-content:space-between;align-items:end;gap:16px;padding-top:22px;flex-wrap:wrap}
 .top h1{font-size:clamp(28px,4vw,40px);display:flex;align-items:center;gap:12px}
 .logo{width:1.05em;aspect-ratio:1;border-radius:50%;flex:none;background:radial-gradient(circle,#000 0 7%,var(--acc) 8% 30%,#111 31% 33%,transparent 34%),repeating-radial-gradient(circle,#161616 0 2px,#0c0c0c 2px 4px);box-shadow:0 0 0 2px #2b2b2b;animation:spin 6s linear infinite}
@@ -137,7 +137,7 @@ body.playing.inyear{padding-bottom:0}
 .sign{text-align:center;margin:26px 0 6px}
 .sign h2{display:inline-block;font-size:clamp(30px,5vw,54px);color:var(--acc);text-shadow:0 0 18px rgba(255,90,60,.45),0 0 2px #ffb3a3;border:3px solid var(--acc);border-radius:14px;padding:6px 22px 10px;box-shadow:0 0 22px rgba(255,90,60,.25),inset 0 0 16px rgba(255,90,60,.18)}
 .sign p{margin:12px 0 0;color:var(--mute)}
-.case{position:relative;max-width:1120px;margin:26px auto 12px;border-radius:8px;padding:clamp(12px,1.8vw,20px);background:radial-gradient(120% 70% at 30% 10%,rgba(255,210,160,.12),transparent 60%),linear-gradient(100deg,#7a4a28,#8f5b34 35%,#7d4d2b 65%,#8b5731);box-shadow:0 34px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,220,180,.25),inset 0 0 0 1px rgba(0,0,0,.35)}
+.case{position:relative;max-width:1480px;margin:26px auto 12px;border-radius:8px;padding:clamp(12px,1.8vw,20px);background:radial-gradient(120% 70% at 30% 10%,rgba(255,210,160,.12),transparent 60%),linear-gradient(100deg,#7a4a28,#8f5b34 35%,#7d4d2b 65%,#8b5731);box-shadow:0 34px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,220,180,.25),inset 0 0 0 1px rgba(0,0,0,.35)}
 .bay{position:relative;padding:14px clamp(14px,2.6vw,34px) 0;background:radial-gradient(90% 80% at 50% 10%,rgba(255,190,130,.10),transparent 70%),linear-gradient(#3e2616,#4a2e1b 50%,#3b2415);box-shadow:inset 0 18px 24px rgba(0,0,0,.55),inset 12px 0 18px rgba(0,0,0,.35),inset -12px 0 18px rgba(0,0,0,.35);border-radius:3px}
 .bay+.bay{margin-top:clamp(12px,1.8vw,20px)}
 .bayhead{display:flex;align-items:center;justify-content:center;min-height:36px;margin-bottom:16px}
@@ -147,10 +147,11 @@ body.playing.inyear{padding-bottom:0}
 .plaque small{font-family:Archivo,sans-serif;font-weight:800;font-size:.6em;opacity:.7;margin-left:8px;letter-spacing:.04em}
 .sticker{width:clamp(58px,7vw,82px);flex:none;rotate:var(--r,6deg);filter:drop-shadow(0 4px 5px rgba(0,0,0,.55));margin:-6px 4px -10px 0}
 .sticker svg{display:block;width:100%;height:auto}
-.recs2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px clamp(26px,5.5vw,62px);align-items:end;padding:0 clamp(18px,4vw,46px) 0 0}
+.recs2{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px clamp(18px,2.8vw,34px);align-items:end;padding:0 clamp(18px,4vw,46px) 0 0}
 .rec .slv{border-radius:2px}
 .plank{position:relative;z-index:2;height:18px;margin:2px calc(-1 * clamp(14px,2.6vw,34px)) 16px;background:linear-gradient(#c99058,#a3703f 30%,#7d4f25 72%,#56361a);border-top:1px solid #e2ad74;box-shadow:0 10px 14px rgba(0,0,0,.55)}
 .bay>.plank:last-child{margin-bottom:0}
+@media(max-width:900px){.recs2{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:18px;column-gap:clamp(22px,5vw,40px)}}
 .shelfacts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 4px}
 .recs{display:grid;grid-template-columns:clamp(46px,8%,78px) repeat(5,minmax(0,1fr));gap:clamp(8px,2vw,22px);align-items:end}
 .rec{position:relative;display:block;width:100%;border:0;background:none;padding:0;min-height:0;border-radius:0;cursor:pointer;text-align:center;color:inherit}
@@ -609,7 +610,7 @@ function renderEnd(){
   const rec=y=>{const p=S.picks[y];if(!(p>=0))return`<button class="rec empty tile" data-y="${y}" aria-label="${y}: ${p===-1?'skipped':'not picked yet'}"><span class="slv">${y}<br>${p===-1?'skipped':'not yet'}</span><span class="cap"><b>&nbsp;</b><i>&nbsp;</i></span></button>`;
     const s=DATA[y][p],c=cover(s);return`<button class="rec tile" data-y="${y}" aria-label="${y}: ${esc(s.t)} by ${esc(s.a)}" title="${esc(s.t)} · ${esc(s.a)}"><span class="vin"></span><span class="slv">${c?`<img src="${esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span><span class="tag">${y}</span><span class="cap"><b>${esc(s.t)}</b><i>${esc(s.a)}</i></span></button>`};
   $('#app').innerHTML=`<section class="sign"><h2>Your record shelf</h2><p>${done.length} record${done.length===1?'':'s'} saved${done.length<YEARS.length?' so far':''}. Tap one to go back to its year and listen again or swap it.</p></section>
-  <div class="case">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10),rows=[ys.slice(0,5),ys.slice(5)].filter(r=>r.length);return`<section class="bay" aria-label="${d}s"><div class="bayhead"><span class="plaque">${d}s<small>${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}</small></span></div>${rows.map(r=>`<div class="recs2">${r.map(rec).join('')}</div><div class="plank"></div>`).join('')}</section>`}).join('')}</div>
+  <div class="case">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10),rows=[ys];return`<section class="bay" aria-label="${d}s"><div class="bayhead"><span class="plaque">${d}s<small>${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}</small></span></div>${rows.map(r=>`<div class="recs2">${r.map(rec).join('')}</div><div class="plank"></div>`).join('')}</section>`}).join('')}</div>
   <div class="shelfacts"><button id="savepic" class="btn-acc">Save shelf as picture</button><button id="copy">Copy my list</button></div>
   <details class="tl"><summary>Track list</summary><div class="tracks">${decs.map(d=>{const ys=YEARS.filter(y=>y>=d&&y<d+10);return`<h3>${d}s</h3>`+ys.map(y=>{const p=S.picks[y];return`<div><span>${y}</span><p style="margin:0">${p>=0?`${esc(DATA[y][p].t)} <span class="note" style="font-weight:400">${esc(DATA[y][p].a)}</span>`:'<span class="note">'+(p===-1?'skipped':'not yet')+'</span>'}</p></div>`}).join('')}).join('')}</div></details>
   <p class="shelfnote"><button id="again" class="link">Start over</button></p>`;
@@ -633,9 +634,9 @@ async function saveShelfPicture(){
     try{await Promise.all([document.fonts.load('40px "Archivo Black"'),document.fonts.load('800 16px Archivo'),document.fonts.load('600 16px Archivo')])}catch{}
     const decs=[...new Set(YEARS.map(y=>Math.floor(y/10)*10))];
     // a wooden record cabinet: one bay per decade, two shelves of five records each
-    const cell=168,gap=56,W=1240,padX=Math.round((W-(5*cell+4*gap)-30)/2),top=150,head=58,rowH=cell+92,boardH=18,bayGap=24;
+    const PER=10,cell=150,gap=46,W=2000,padX=Math.round((W-(PER*cell+(PER-1)*gap)-26)/2),top=150,head=58,rowH=cell+92,boardH=18,bayGap=24;
     const bays=decs.map(d=>YEARS.filter(y=>y>=d&&y<d+10));
-    const bayH=ys=>head+Math.ceil(ys.length/5)*(rowH+boardH)+6;
+    const bayH=ys=>head+Math.ceil(ys.length/PER)*(rowH+boardH)+6;
     const H=top+bays.reduce((s,ys)=>s+bayH(ys)+bayGap,0)+40;
     const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
     const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#16110d');bg.addColorStop(1,'#0b0806');g.fillStyle=bg;g.fillRect(0,0,W,H);
@@ -656,9 +657,9 @@ async function saveShelfPicture(){
       g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=8;g.shadowOffsetY=3;g.fillStyle=pl;g.beginPath();g.roundRect(px,y0+12,pw,36,5);g.fill();g.restore();
       g.fillStyle='#3a250e';g.textAlign='center';g.font='22px "Archivo Black", sans-serif';g.fillText(d+'s',W/2-16,y0+38);
       g.font='800 14px Archivo, sans-serif';g.globalAlpha=.75;g.fillText(`${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}`,W/2+48,y0+37);g.globalAlpha=1;
-      for(let r=0;r*5<ys.length;r++){
+      for(let r=0;r*PER<ys.length;r++){
         const ry=y0+head+r*(rowH+boardH)+14;
-        ys.slice(r*5,r*5+5).forEach((y,i)=>{
+        ys.slice(r*PER,r*PER+PER).forEach((y,i)=>{
           const x=padX+i*(cell+gap),p=S.picks[y];
           if(p>=0){
             const cx=x+cell*.86,cy=ry+cell*.5,rr=cell*.46;
@@ -694,7 +695,7 @@ async function saveShelfPicture(){
   }catch(e){toast('Could not make the picture. Try again.')}
   finally{document.querySelectorAll('#savepic').forEach(b=>{b.disabled=false;b.textContent=b.closest('.bar')?'Save as picture':'Save shelf as picture'})}
 }
-function render(){stopAudio();document.body.classList.toggle('playing',S.view!=='intro');document.body.classList.toggle('inyear',S.view==='year');renderStrip();if(S.view==='intro')renderIntro();else if(S.view==='end')renderEnd();else{renderYear();prefetch(S.year)}window.scrollTo({top:0})}
+function render(){stopAudio();document.body.classList.toggle('playing',S.view!=='intro');document.body.classList.toggle('inyear',S.view==='year');document.body.classList.toggle('onshelf',S.view==='end');renderStrip();if(S.view==='intro')renderIntro();else if(S.view==='end')renderEnd();else{renderYear();prefetch(S.year)}window.scrollTo({top:0})}
 
 // ---------- actions ----------
 function goYear(y){if(IM)IM.finish(true);AUTO=null;S.view='year';S.year=y;sel=null;if(S.instant&&(S.rev[y]||0)<10)S.rev[y]=10;save();render()}
