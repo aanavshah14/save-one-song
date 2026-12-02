@@ -149,7 +149,7 @@ body.playing.inyear{padding-bottom:0}
 .sticker{width:clamp(58px,7vw,82px);flex:none;rotate:var(--r,6deg);filter:drop-shadow(0 4px 5px rgba(0,0,0,.55));margin:-6px 4px -10px 0}
 .sticker svg{display:block;width:100%;height:auto}
 .recs2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.8fr) repeat(5,minmax(0,1fr));gap:clamp(8px,1.4vw,18px) clamp(16px,2.8vw,32px);align-items:end;position:relative;z-index:1;padding-right:clamp(8px,1.4vw,16px)}
-@media(max-width:900px){.recs2{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:16px}.recs2>.rec{order:2}.recs2>.rec:nth-child(-n+4){order:0}.prop{order:1;grid-column:span 2}}
+@media(max-width:900px){.recs2{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:16px}.prop{order:3;grid-column:1/-1;justify-self:end;width:min(62%,300px)}}
 .prop{align-self:end;margin-bottom:-2px}
 .gear{position:relative;width:100%;aspect-ratio:200/120}
 .gear img{position:absolute;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(40,25,10,.45))}
@@ -620,7 +620,7 @@ const GEAR_SRC={
  phone:{u:WM+'thumb/f/fa/IPhone_5.png/500px-IPhone_5.png',t:'IPhone 5.png',a:'Zach Vega',l:'CC BY-SA 3.0'},
  pods:{u:WM+'thumb/4/4e/Wireless_3.0_Earbuds_Transparent_3.png/500px-Wireless_3.0_Earbuds_Transparent_3.png',t:'Wireless 3.0 Earbuds Transparent 3.png',a:'Trent Huss',l:'CC BY-SA 4.0'}};
 // [source, x, y, w, h, rotate, filter] in a 200 x 120 box whose bottom is the shelf
-const TINT=h=>`sepia(.55) saturate(2.2) hue-rotate(${h}deg)`;
+const TINT=h=>`sepia(.28) saturate(1.5) hue-rotate(${h}deg)`;
 const GEAR={
  1970:['A portable cassette player and a tape',[['player',18,14,70,104,-4],['tape',90,74,92,46,-5,TINT(-10)]]],
  1980:['A pile of cassette tapes',[['tape',2,72,92,48,-3,TINT(150)],['tape',96,72,96,50,4,TINT(-20)],['tape',52,60,92,48,-9,TINT(80)],['tape',20,34,90,47,8,''],['tape',100,30,90,47,-6,TINT(200)]]],
