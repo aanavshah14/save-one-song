@@ -631,7 +631,7 @@ function autoNext(y){
   if((S.rev[y]||0)>=10)return finishCrate(y);
   reveal(XF);
 }
-function finishCrate(y){AUTO=null;stopAudio();if(S.view==='year'&&S.year===y){renderYear();toast('All ten revealed. 15-second clips unlocked.')}}
+function finishCrate(y){AUTO=null;stopAudio();if(S.view==='year'&&S.year===y)renderYear()}
 function skipSong(){
   ensureCtx();
   const y=S.year;if((S.rev[y]||0)>=10){if(AUTO)finishCrate(y);return}
