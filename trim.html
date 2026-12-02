@@ -156,13 +156,13 @@ const SRC=(()=>{try{return JSON.parse(localStorage.getItem('sos-src'))||{}}catch
 const apMem={};
 function appleTrack(id){return apMem[id]||(apMem[id]=itq(`https://itunes.apple.com/lookup?id=${id}&country=US`).then(d=>{const r=(d.results||[])[0];if(!r||!r.previewUrl){delete apMem[id];return null}return{u:r.previewUrl,art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),href:r.trackViewUrl||'',x:r.trackExplicitness||''}}).catch(()=>{delete apMem[id];return null}))}
 async function audioFor(s){
-  const o=SRC[s.id];
+  const o=SRC[s.id]||(s.ai?{ai:s.ai}:null);
   if(o&&o.di){const d=await dzTrack(o.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
   if(o&&o.ai){const m=await appleTrack(o.ai);if(m)return{...m,art:artURL(s.ar)||m.art}}
   if(s.di){const d=await dzTrack(s.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
   if(s.au){const m={u:s.au,art:artURL(s.ar),href:'',x:s.ax||''};if(m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
   const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
-const hookKey=(s,m)=>{const o=SRC[s.id];if(o)return s.k+(o.di?':d'+o.di:':a'+o.ai);return s.k+(s.di?':d'+s.di:FIX[s.k]?':a'+FIX[s.k]:m&&m.dz?':e':'')};
+const hookKey=(s,m)=>{const o=SRC[s.id]||(s.ai?{ai:s.ai}:null);if(o)return s.k+(o.di?':d'+o.di:':a'+o.ai);return s.k+(s.di?':d'+s.di:FIX[s.k]?':a'+FIX[s.k]:m&&m.dz?':e':'')};
 // covers from Wikipedia
 const hookCache=store.get('sos-hook3',{}),hookBusy={};
 function findHook(ab){const n=ab.numberOfChannels,sr=ab.sampleRate,len=ab.length,ch=[];for(let c=0;c<n;c++)ch.push(ab.getChannelData(c));
@@ -263,7 +263,7 @@ async function versions(s){const T=songTitle(s).replace(/\(.*?\)/g,'').trim(),A=
   try{const d=await itq('https://itunes.apple.com/search?term='+encodeURIComponent(T+' '+A)+'&entity=song&limit=40&country=US');for(const r of d.results||[]){if(!r.previewUrl||!okArt(s,r.artistName))continue;const tb=tbase(r.trackName);if(!(tb===base||tb.startsWith(base)))continue;if(BADV.test(r.trackName+' '+r.collectionName))continue;out.push({key:'a'+r.trackId,src:{ai:r.trackId},label:`${r.trackName} — ${r.collectionName} (Apple, ${mmss((r.trackTimeMillis||0)/1000)})`})}}catch(e){}
   return out}
 async function showVersions(row){const box=row.querySelector('.vers');box.hidden=false;box.textContent='Finding other versions…';const s=(DATA[Y]||[]).find(x=>x.id===row.dataset.id);
-  const V=await versions(s);const o=SRC[s.id],cur=o?(o.di?'d'+o.di:'a'+o.ai):'';
+  const V=await versions(s);const o=SRC[s.id]||(s.ai?{ai:s.ai}:null),cur=o?(o.di?'d'+o.di:'a'+o.ai):'';
   box.innerHTML=V.length?`<label for="v-${esc(s.id)}">Version</label><select id="v-${esc(s.id)}" data-a="ver"><option value="">The site's pick${cur?'':' (current)'}</option>${V.map(v=>`<option value="${v.key}"${v.key===cur?' selected':''}>${esc(v.label)}</option>`).join('')}</select>`:'No other versions found.';
   row._V=V}
 function reloadRow(row){const s=(DATA[Y]||[]).find(x=>x.id===row.dataset.id);if(cur&&cur.el===row)stopAudio();delete ROW[s.id];const tmp=document.createElement('div');tmp.innerHTML=rowHTML(s);const nr=tmp.firstElementChild;row.replaceWith(nr);loadRow(nr).then(()=>{const r=ROW[s.id];if(r)playRow(r)})}
@@ -281,7 +281,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case'exp':{const t=JSON.stringify({starts:STARTS,lens:LENS,src:SRC});navigator.clipboard?.writeText(t).then(()=>toast('Copied. Paste it in the chat to make your trims permanent.')).catch(()=>dlg('Copy this text:',t));return}
     case'imp':return dlg('Paste trims copied from another device:','',v=>{try{const o=JSON.parse(v);Object.assign(STARTS,o.starts||{});Object.assign(LENS,o.lens||{});Object.assign(SRC,o.src||{});store.set('sos-starts',STARTS);store.set('sos-lens',LENS);store.set('sos-src',SRC);render();toast('Trims loaded.')}catch{toast('That doesn\'t look like copied trims.')}})}});
 addEventListener('resize',()=>Object.values(ROW).forEach(r=>{if(r.el.isConnected)draw(r)}));
-fetch('data/songs50.json?v=20261201-11',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+fetch('data/songs50.json?v=20261201-12',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR||(d.cv&&store.get('sos-crates-v','')!==d.cv)){CR=d.seed||{}}
   if(!DATA[Y])Y=YEARS[0];$('#pick').innerHTML=YEARS.map(y=>`<option>${y}</option>`).join('');render();

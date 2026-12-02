@@ -142,7 +142,7 @@ const YEARS=Object.keys(ALL).map(Number);
 const DATA={},SIG={};
 for(const y of YEARS){const ids=[...new Set((CRATES[y]||[]).map(id=>ALL[y].findIndex(r=>r[3]===id)).filter(i=>i>=0))].slice(0,10);
   for(let i=0;ids.length<10&&i<ALL[y].length;i++)if(!ids.includes(i))ids.push(i);ids.sort((a,b)=>a-b);
-  SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k,id,di,ar,au,ax,hs,hl]=ALL[y][n];return{t,a,k,y,i,id,di,ar,au,ax,hs:hs===''||hs==null?null:+hs,hl:hl||null}})}
+  SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k,id,di,ar,au,ax,hs,hl,ai]=ALL[y][n];return{t,a,k,y,i,id,di,ar,au,ax,hs:hs===''||hs==null?null:+hs,hl:hl||null,ai:ai||null}})}
 // ---------- helpers ----------
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -236,13 +236,13 @@ const SRC=(()=>{try{return JSON.parse(localStorage.getItem('sos-src'))||{}}catch
 const apMem={};
 function appleTrack(id){return apMem[id]||(apMem[id]=itq(`https://itunes.apple.com/lookup?id=${id}&country=US`).then(d=>{const r=(d.results||[])[0];if(!r||!r.previewUrl){delete apMem[id];return null}return{u:r.previewUrl,art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),href:r.trackViewUrl||'',x:r.trackExplicitness||''}}).catch(()=>{delete apMem[id];return null}))}
 async function audioFor(s){
-  const o=SRC[s.id];
+  const o=SRC[s.id]||(s.ai?{ai:s.ai}:null);
   if(o&&o.di){const d=await dzTrack(o.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
   if(o&&o.ai){const m=await appleTrack(o.ai);if(m)return{...m,art:artURL(s.ar)||m.art}}
   if(s.di){const d=await dzTrack(s.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
   if(s.au){const m={u:s.au,art:artURL(s.ar),href:'',x:s.ax||''};if(m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
   const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
-const hookKey=(s,m)=>{const o=SRC[s.id];if(o)return s.k+(o.di?':d'+o.di:':a'+o.ai);return s.k+(s.di?':d'+s.di:FIX[s.k]?':a'+FIX[s.k]:m&&m.dz?':e':'')};
+const hookKey=(s,m)=>{const o=SRC[s.id]||(s.ai?{ai:s.ai}:null);if(o)return s.k+(o.di?':d'+o.di:':a'+o.ai);return s.k+(s.di?':d'+s.di:FIX[s.k]?':a'+FIX[s.k]:m&&m.dz?':e':'')};
 
 // ---------- cover art: the single/album cover from the song's Wikipedia article (Apple artwork as a fallback) ----------
 const artCache=store.get('sos-art2',{});

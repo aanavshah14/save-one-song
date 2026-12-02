@@ -160,7 +160,7 @@ async function versions(s){const T=songTitle(s).replace(/\(.*?\)/g,'').trim(),A=
   try{const d=await itq('https://itunes.apple.com/search?term='+encodeURIComponent(T+' '+A)+'&entity=song&limit=40&country=US');for(const r of d.results||[]){if(!r.previewUrl||!okArt(s,r.artistName))continue;const tb=tbase(r.trackName);if(!(tb===base||tb.startsWith(base)))continue;if(BADV.test(r.trackName+' '+r.collectionName))continue;out.push({key:'a'+r.trackId,src:{ai:r.trackId},label:`${r.trackName} — ${r.collectionName} (Apple, ${mmss((r.trackTimeMillis||0)/1000)})`})}}catch(e){}
   return out}
 async function showVersions(row){const box=row.querySelector('.vers');box.hidden=false;box.textContent='Finding other versions…';const s=(DATA[Y]||[]).find(x=>x.id===row.dataset.id);
-  const V=await versions(s);const o=SRC[s.id],cur=o?(o.di?'d'+o.di:'a'+o.ai):'';
+  const V=await versions(s);const o=SRC[s.id]||(s.ai?{ai:s.ai}:null),cur=o?(o.di?'d'+o.di:'a'+o.ai):'';
   box.innerHTML=V.length?`<label for="v-${esc(s.id)}">Version</label><select id="v-${esc(s.id)}" data-a="ver"><option value="">The site's pick${cur?'':' (current)'}</option>${V.map(v=>`<option value="${v.key}"${v.key===cur?' selected':''}>${esc(v.label)}</option>`).join('')}</select>`:'No other versions found.';
   row._V=V}
 function reloadRow(row){const s=(DATA[Y]||[]).find(x=>x.id===row.dataset.id);if(cur&&cur.el===row)stopAudio();delete ROW[s.id];const tmp=document.createElement('div');tmp.innerHTML=rowHTML(s);const nr=tmp.firstElementChild;row.replaceWith(nr);loadRow(nr).then(()=>{const r=ROW[s.id];if(r)playRow(r)})}
