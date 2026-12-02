@@ -41,7 +41,9 @@ body.inyear .wrap{max-width:1560px;padding:0 max(2.5vw,12px)}
 .cell.cur{background:var(--acc);border-color:var(--acc);color:#fff}
 body.playing .top{display:none}
 body.playing.inyear{padding-bottom:0}
-.yearhead{display:flex;justify-content:center;margin:6px 0 8px}
+.yearhead{position:relative;display:flex;justify-content:center;align-items:center;margin:6px 0 8px;min-height:40px}
+.corner-l{position:absolute;left:0;top:50%;translate:0 -50%}.corner-r{position:absolute;right:0;top:50%;translate:0 -50%}
+.tog{min-height:34px;padding:4px 12px;font-size:13px}
 .yr{font-size:clamp(30px,min(5.5vh,7vw),56px);letter-spacing:-.03em;line-height:1}
 .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.6vw,22px) clamp(8px,1.4vw,18px)}
 .card{position:relative;display:flex;flex-direction:column;gap:6px;transition:transform .2s}
@@ -222,7 +224,7 @@ details.tl{margin:26px 0}details.tl summary{cursor:pointer;font-weight:800}
 // ---------- Song data: "Title~Artist" (optional "~seconds" to shift where the clip starts) ----------
 const ALL=/*SONGS*/{},SEED=/*SEED*/{},CV=/*CV*/'';
 // each year's crate: the 10 chosen on the "Choose songs" page (saved on this device), topped up from the year's top-ranked songs
-const CRATES=(()=>{try{if(localStorage.getItem('sos-crates-v')!==CV){localStorage.setItem('sos-crates',JSON.stringify(SEED));localStorage.setItem('sos-crates-v',CV);return SEED}return JSON.parse(localStorage.getItem('sos-crates'))||SEED}catch{return SEED}})();
+const CRATES=(()=>{try{if(String(localStorage.getItem('sos-crates-v')||'').replace(/^"|"$/g,'')!==CV){localStorage.setItem('sos-crates',JSON.stringify(SEED));localStorage.setItem('sos-crates-v',CV);return SEED}return JSON.parse(localStorage.getItem('sos-crates'))||SEED}catch{return SEED}})();
 const YEARS=Object.keys(ALL).map(Number);
 const DATA={},SIG={};
 for(const y of YEARS){const ids=[...new Set((CRATES[y]||[]).map(id=>ALL[y].findIndex(r=>r[3]===id)).filter(i=>i>=0))].slice(0,10);
@@ -233,6 +235,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
 const BOLT='<svg class="bolt" viewBox="0 0 10 14" aria-hidden="true"><path d="M6 0L0 8h4l-1 6 7-9H6z"/></svg>';
+const SHELF='<svg class="bolt" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1h2v10H1zM4 3h2v8H4zM7 1h2v10H7zM10 2l2-.5 1.5 9.5-2 .5zM0 12h14v1.5H0z"/></svg>';
 const PLAY='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0l9 5-9 5z"/></svg>';
 const STOP='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1h8v8H1z"/></svg>';
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -538,7 +541,7 @@ function renderCard(i){
 function renderYear(){
   const y=S.year,r=S.rev[y]||0,final=r>=10;
   const g0=document.querySelector('.grid');
-  const draw=()=>{$('#app').innerHTML=`<section class="yearhead"><h2 class="yr">${y}</h2></section>
+  const draw=()=>{$('#app').innerHTML=`<section class="yearhead"><button id="inst" class="tog corner-l" aria-pressed="${!!S.instant}" title="All ten records out at once, no countdown">${BOLT}<span class="tl"> Instant ${S.instant?'on':'off'}</span></button><h2 class="yr">${y}</h2><button id="shelf" class="tog corner-r" title="See the records you've saved so far">${SHELF}<span class="tl"> My shelf · ${savedCount()}</span></button></section>
   <div class="grid" data-y="${y}">${DATA[y].map((_,i)=>cardHTML(i)).join('')}</div>`};
   if(g0&&+g0.dataset.y===y)keepArt(g0,draw);else draw();
   justRev=-1;
@@ -548,7 +551,7 @@ function renderBar(){
   const bar=$('#bar');
   if(S.view==='intro'){bar.innerHTML='';bar.hidden=true;return}
   bar.hidden=false;
-  if(S.view==='end'){bar.innerHTML=`<div class="wrap"><span class="msg">Tap any year above or any cover to change your pick.</span><div class="nav"><button id="copy" class="btn-acc">Copy my list</button></div></div>`;return}
+  if(S.view==='end'){const back=S.back;bar.innerHTML=`<div class="wrap"><span class="msg">Tap any record to go back to its year.</span><div class="nav">${back?`<button id="backgame">← Back to ${S.back}</button>`:''}<button id="copy" class="btn-acc">Copy my list</button></div></div>`;return}
   const y=S.year,r=S.rev[y]||0,final=r>=10&&!AUTO,i=YEARS.indexOf(y);
   const cur=sel!==null?sel:(S.picks[y]>=0?S.picks[y]:null);
   let msg,main;
@@ -558,7 +561,7 @@ function renderBar(){
   }
   else if(cur!==null){msg=`Saving “${esc(DATA[y][cur].t)}” from ${y}.`;main=`<button id="confirm" class="btn-acc">Save &amp; next year</button>`}
   else{msg='Pick your favourite to save it.';main=`<button class="btn-acc" disabled>Save &amp; next year</button>`}
-  bar.innerHTML=`<div class="wrap"><span class="cnt">${savedCount()}/${YEARS.length} saved</span><span class="msg">${msg}</span><div class="nav"><button id="inst" class="tog" aria-pressed="${!!S.instant}" title="Instant mode: all ten records out at once">${BOLT}<span class="tl"> Instant</span></button><button id="prev" ${i===0?'disabled':''} aria-label="Previous year">← ${i===0?'':YEARS[i-1]}</button><button class="link" id="skip">Skip year</button>${main}</div></div>`;
+  bar.innerHTML=`<div class="wrap"><span class="cnt">${savedCount()}/${YEARS.length} saved</span><span class="msg">${msg}</span><div class="nav"><button id="prev" ${i===0?'disabled':''} aria-label="Previous year">← ${i===0?'':YEARS[i-1]}</button><button class="link" id="skip">Skip year</button>${main}</div></div>`;
   fit();
 }
 // size the records so the year, all ten and the bar fit on one screen
@@ -607,7 +610,7 @@ function render(){stopAudio();document.body.classList.toggle('playing',S.view!==
 
 // ---------- actions ----------
 function goYear(y){if(IM)IM.finish(true);AUTO=null;S.view='year';S.year=y;sel=null;if(S.instant&&(S.rev[y]||0)<10)S.rev[y]=10;save();render()}
-function toggleInstant(){S.instant=!S.instant;save();if(S.view==='year'){const y=S.year;if(S.instant&&(S.rev[y]||0)<10){AUTO=null;stopAudio();S.rev[y]=10;save();renderStrip();renderYear()}else renderBar();prefetch(y)}else if(S.view==='intro')renderIntro()}
+function toggleInstant(){S.instant=!S.instant;save();if(S.view==='year'){const y=S.year;if(S.instant&&(S.rev[y]||0)<10){AUTO=null;stopAudio();S.rev[y]=10;save();renderStrip();renderYear()}else renderYear();prefetch(y)}else if(S.view==='intro')renderIntro()}
 function reveal(xf){
   const y=S.year,r=S.rev[y]||0;if(r>=10)return;
   S.rev[y]=r+1;justRev=r;save();
@@ -670,6 +673,8 @@ document.addEventListener('click',e=>{
     case'go':return enterYear(S.picks[S.year]===undefined?S.year:(nextOpen(S.year)??S.year));
     case'reset':case'again':S.picks={};S.rev={};S.year=1970;sel=null;S.view='intro';save();return render();
     case'inst':return toggleInstant();
+    case'shelf':S.back=S.year;stopAudio();AUTO=null;S.view='end';save();return render();
+    case'backgame':return goYear(S.back||S.year);
     case'startc':return startCrate();
     case'pause':return togglePause();
     case'skipsong':return skipSong();

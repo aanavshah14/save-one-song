@@ -180,7 +180,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 addEventListener('resize',()=>Object.values(ROW).forEach(r=>{if(r.el.isConnected)draw(r)}));
 fetch('data/songs50.json?v=/*DV*/',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
-  if(!CR||(d.cv&&store.get('sos-crates-v','')!==d.cv)){CR=d.seed||{}}
+  if(!CR||(d.cv&&String(localStorage.getItem('sos-crates-v')||'').replace(/^"|"$/g,'')!==d.cv)){CR=d.seed||{}}
   if(!DATA[Y])Y=YEARS[0];$('#pick').innerHTML=YEARS.map(y=>`<option>${y}</option>`).join('');render();
 }).catch(()=>{$('#list').innerHTML='<p>Could not load the song list.</p>'});
 }
