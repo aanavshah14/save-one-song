@@ -500,7 +500,7 @@ function renderStrip(){
   $('#count').textContent=`${savedCount()} of ${YEARS.length} saved`;
 }
 function cardHTML(i){
-  const y=S.year,s=DATA[y][i],r=S.rev[y]||0,shown=i<r,final=r>=10;
+  const y=S.year,s=DATA[y][i],r=S.rev[y]||0,shown=i<r,final=r>=10&&!AUTO;
   const isSel=sel===i||(sel===null&&S.picks[y]===i);
   const isNext=!shown&&i===r;
   let cv;
@@ -514,16 +514,24 @@ function cardHTML(i){
     <div class="meta"><h3>${esc(s.t)}</h3><p>${esc(s.a)}</p></div>
     ${acts}</article>`;
 }
+// re-rendering keeps the album-art images already on screen, so covers never blink or reload
+function keepArt(scope,make){
+  const old={};scope.querySelectorAll('.card').forEach(c=>{const im=c.querySelector('.cover img');if(im&&im.complete)old[c.dataset.i]=im});
+  make();
+  document.querySelectorAll('.card').forEach(c=>{const im=c.querySelector('.cover img'),o=old[c.dataset.i];if(im&&o&&o!==im&&o.src===im.src)im.replaceWith(o)});
+}
 function renderCard(i){
   const c=document.querySelector(`.card[data-i="${i}"]`);if(!c)return;
   const playing=P&&P.i===i;
-  c.outerHTML=cardHTML(i);
+  keepArt(c.parentNode,()=>{c.outerHTML=cardHTML(i)});
   if(playing){const n=document.querySelector(`.card[data-i="${i}"]`);n.classList.add('play');const b=n.querySelector('.pl');if(b)b.innerHTML=STOP+' Stop'}
 }
 function renderYear(){
   const y=S.year,r=S.rev[y]||0,final=r>=10;
-  $('#app').innerHTML=`<section class="yearhead"><h2 class="yr">${y}</h2></section>
-  <div class="grid">${DATA[y].map((_,i)=>cardHTML(i)).join('')}</div>`;
+  const g0=document.querySelector('.grid');
+  const draw=()=>{$('#app').innerHTML=`<section class="yearhead"><h2 class="yr">${y}</h2></section>
+  <div class="grid" data-y="${y}">${DATA[y].map((_,i)=>cardHTML(i)).join('')}</div>`};
+  if(g0&&+g0.dataset.y===y)keepArt(g0,draw);else draw();
   justRev=-1;
   renderBar();
 }
@@ -532,7 +540,7 @@ function renderBar(){
   if(S.view==='intro'){bar.innerHTML='';bar.hidden=true;return}
   bar.hidden=false;
   if(S.view==='end'){bar.innerHTML=`<div class="wrap"><span class="msg">Tap any year above or any cover to change your pick.</span><div class="nav"><button id="copy" class="btn-acc">Copy my list</button></div></div>`;return}
-  const y=S.year,r=S.rev[y]||0,final=r>=10,i=YEARS.indexOf(y);
+  const y=S.year,r=S.rev[y]||0,final=r>=10&&!AUTO,i=YEARS.indexOf(y);
   const cur=sel!==null?sel:(S.picks[y]>=0?S.picks[y]:null);
   let msg,main;
   if(!final){
@@ -618,19 +626,20 @@ function enterYear(y){goYear(y);if(S.view==='year'&&!(S.rev[y]>0))intermission(y
 function autoNext(y){
   if(!AUTO||AUTO.y!==y||S.year!==y||S.view!=='year')return;
   if(AUTO.paused){renderBar();return}
-  if((S.rev[y]||0)>=10){AUTO=null;renderYear();toast('All ten revealed. 15-second clips unlocked.');return}
+  if((S.rev[y]||0)>=10)return finishCrate(y);
   reveal(XF);
 }
+function finishCrate(y){AUTO=null;stopAudio();if(S.view==='year'&&S.year===y){renderYear();toast('All ten revealed. 15-second clips unlocked.')}}
 function skipSong(){
   ensureCtx();
-  const y=S.year;if((S.rev[y]||0)>=10)return;
+  const y=S.year;if((S.rev[y]||0)>=10){if(AUTO)finishCrate(y);return}
   if(!AUTO)AUTO={y,paused:false};
   AUTO.paused=false;reveal(P?200:0);
 }
 function nextOpen(from){const i=YEARS.indexOf(from);for(const y of [...YEARS.slice(i+1),...YEARS.slice(0,i)])if(S.picks[y]===undefined)return y;return null}
 function advance(){const n=nextOpen(S.year);if(n===null){S.view='end';save();render()}else enterYear(n)}
 function confirmPick(){const y=S.year,cur=sel!==null?sel:S.picks[y];if(cur==null||cur<0)return;S.picks[y]=cur;save();advance()}
-function choose(i){sel=i;const y=S.year;DATA[y].forEach((_,k)=>renderCard(k));renderBar()}
+function choose(i){sel=i;const y=S.year;DATA[y].forEach((_,k)=>{const c=cardOf(k);if(!c)return;c.classList.toggle('sel',k===i);const b=c.querySelector('.pick');if(b)b.textContent=k===i?'Saved':'Save'});renderBar()}
 function listText(){return 'My Save One Song mixtape (1970–2026)\n'+YEARS.map(y=>{const p=S.picks[y];return p>=0?`${y} — ${DATA[y][p].t} — ${DATA[y][p].a}`:`${y} — (skipped)`}).join('\n')}
 async function copyList(){
   const t=listText();
@@ -642,7 +651,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,a,.card,.tile');if(!t||t.tagName==='A')return;
   if(t.classList.contains('cell'))return goYear(+t.dataset.y);
   if(t.classList.contains('tile'))return goYear(+t.dataset.y);
-  if(t.classList.contains('card')){const r=S.rev[S.year]||0;if(r>=10&&e.target.closest('.sleeve')){const i=+t.dataset.i;ensureCtx();if(P&&P.i===i){togglePause();return}return play(i,15)}if(r<10&&(t.classList.contains('next')||t.classList.contains('play')||+t.dataset.i===r-1))return AUTO||r?skipSong():startCrate();return}
+  if(t.classList.contains('card')){const r=S.rev[S.year]||0;if(r>=10&&!AUTO&&e.target.closest('.sleeve')){const i=+t.dataset.i;ensureCtx();if(P&&P.i===i){togglePause();return}return play(i,15)}if((r<10||AUTO)&&(t.classList.contains('next')||t.classList.contains('play')||+t.dataset.i===r-1))return AUTO||r?skipSong():startCrate();return}
   if(t.classList.contains('pp')){const i=+t.dataset.i;ensureCtx();if(P&&P.i===i){togglePause();return}return play(i,15)}
   if(t.classList.contains('pl')){if((S.rev[S.year]||0)<10)return;ensureCtx();return play(+t.dataset.i,15)}
   if(t.classList.contains('pick'))return choose(+t.dataset.i);
@@ -665,9 +674,9 @@ document.addEventListener('keydown',e=>{
   const r=S.rev[S.year]||0;
   if(e.key===' '&&!onBtn){e.preventDefault();if(r<10&&!AUTO)startCrate();else togglePause();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.play!=null){e.preventDefault();ensureCtx();play(+e.target.dataset.play,15);return}
-  if(e.key==='Enter'&&!onBtn&&r>=10){e.preventDefault();confirmPick();return}
-  if(e.key==='ArrowRight'&&r<10){e.preventDefault();skipSong();return}
-  if(/^[0-9]$/.test(e.key)&&r>=10){ensureCtx();play(e.key==='0'?9:+e.key-1,15);return}
+  if(e.key==='Enter'&&!onBtn&&r>=10&&!AUTO){e.preventDefault();confirmPick();return}
+  if(e.key==='ArrowRight'&&(r<10||AUTO)){e.preventDefault();skipSong();return}
+  if(/^[0-9]$/.test(e.key)&&r>=10&&!AUTO){ensureCtx();play(e.key==='0'?9:+e.key-1,15);return}
   if((e.key==='s'||e.key==='S')&&r>=10){if(P&&sel!==P.i)choose(P.i);else confirmPick()}
 });
 const st=document.createElement('style');st.textContent='.hero .spin{animation:spin 8s linear infinite}';document.head.appendChild(st);
