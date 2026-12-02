@@ -652,9 +652,9 @@ async function saveShelfPicture(){
       let sh=g.createLinearGradient(0,y0,0,y0+40);sh.addColorStop(0,'rgba(0,0,0,.55)');sh.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sh;g.fillRect(bx,y0,bw,40);
       // brass plaque
       const pl=g.createLinearGradient(0,y0+14,0,y0+50);pl.addColorStop(0,'#eccd85');pl.addColorStop(.5,'#c39445');pl.addColorStop(1,'#94692a');
-      g.fillStyle=pl;g.beginPath();g.roundRect(bx+20,y0+14,150,36,5);g.fill();
+      g.fillStyle=pl;g.beginPath();g.roundRect(bx+20,y0+14,176,36,5);g.fill();
       g.fillStyle='#3a250e';g.textAlign='left';g.font='22px "Archivo Black", sans-serif';g.fillText(d+'s',bx+40,y0+40);
-      const ys=YEARS.filter(y=>y>=d&&y<d+10);g.font='800 13px Archivo, sans-serif';g.globalAlpha=.75;g.fillText(`${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}`,bx+112,y0+39);g.globalAlpha=1;
+      const ys=YEARS.filter(y=>y>=d&&y<d+10);g.font='800 13px Archivo, sans-serif';g.globalAlpha=.75;g.fillText(`${ys.filter(y=>S.picks[y]>=0).length}/${ys.length}`,bx+142,y0+39);g.globalAlpha=1;
       ys.forEach((y,i)=>{
         const x=padX+i*(cell+gap),ry=y0+124,p=S.picks[y];
         if(p>=0){
