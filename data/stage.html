@@ -71,7 +71,9 @@ body.playing.inyear{padding-bottom:0}
 .disc::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:2;background:radial-gradient(circle,rgba(0,0,0,.7) 0 2.6%,rgba(0,0,0,0) 3.4%);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.9),inset 0 0 0 3px rgba(255,255,255,.06),inset 0 0 12px rgba(0,0,0,.3)}
 .disc::after{content:"";position:absolute;left:50%;top:50%;width:3.2%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f4f4f4,#8b8b8b 55%,#2b2b2b);box-shadow:0 0 0 1px #000;z-index:3}
 .cover{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#8e1d14}
-.cover img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transform:scale(1.02)}
+.cover img{position:absolute;display:block;object-fit:cover}
+.cover .bleed{inset:-12%;width:124%;height:124%;filter:blur(10px) saturate(1.15) brightness(.82)}
+.cover .art{left:7%;top:7%;width:86%;height:86%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 .shine{position:absolute;left:3%;top:4.5%;width:86%;aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:2;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.16),rgba(255,255,255,.04) 38%,rgba(255,255,255,0) 60%),conic-gradient(from 25deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.07) 24deg,rgba(255,255,255,0) 60deg,rgba(255,255,255,0) 190deg,rgba(255,255,255,.05) 212deg,rgba(255,255,255,0) 245deg)}
 .back{position:absolute;inset:0;display:grid;place-items:center;background:#8e1d14;color:#fff}
 .back span{font-family:"Archivo Black";font-size:clamp(14px,2vw,24px)}
@@ -505,7 +507,7 @@ function cardHTML(i){
   const isNext=!shown&&i===r;
   let cv;
   if(!shown)cv=`<div class="back"><span>${i+1}</span></div>`;
-  else if(cover(s))cv=`<img src="${esc(cover(s))}" alt="" decoding="sync" referrerpolicy="no-referrer">`;
+  else if(cover(s))cv=`<img class="bleed" src="${esc(cover(s))}" alt="" decoding="sync" referrerpolicy="no-referrer"><img class="art" src="${esc(cover(s))}" alt="" decoding="sync" referrerpolicy="no-referrer">`;
   else cv=`<div class="ph">No cover</div>`;
   const secs=final?15:SONG;
   const acts=`<div class="acts${shown&&final?'':' ghost'}"><button class="pick" data-i="${i}"${shown&&final?'':' tabindex="-1" aria-hidden="true"'}>${isSel?'Saved':'Save'}</button></div>`;
@@ -516,9 +518,9 @@ function cardHTML(i){
 }
 // re-rendering keeps the album-art images already on screen, so covers never blink or reload
 function keepArt(scope,make){
-  const old={};scope.querySelectorAll('.card').forEach(c=>{const im=c.querySelector('.cover img');if(im&&im.complete)old[c.dataset.i]=im});
+  const old={};scope.querySelectorAll('.card').forEach(c=>c.querySelectorAll('.cover img').forEach(im=>{if(im.complete)old[c.dataset.i+im.className]=im}));
   make();
-  document.querySelectorAll('.card').forEach(c=>{const im=c.querySelector('.cover img'),o=old[c.dataset.i];if(im&&o&&o!==im&&o.src===im.src)im.replaceWith(o)});
+  document.querySelectorAll('.card').forEach(c=>c.querySelectorAll('.cover img').forEach(im=>{const o=old[c.dataset.i+im.className];if(o&&o!==im&&o.src===im.src)im.replaceWith(o)}));
 }
 function renderCard(i){
   const c=document.querySelector(`.card[data-i="${i}"]`);if(!c)return;
@@ -638,8 +640,8 @@ function skipSong(){
 }
 function nextOpen(from){const i=YEARS.indexOf(from);for(const y of [...YEARS.slice(i+1),...YEARS.slice(0,i)])if(S.picks[y]===undefined)return y;return null}
 function advance(){const n=nextOpen(S.year);if(n===null){S.view='end';save();render()}else enterYear(n)}
-function confirmPick(){const y=S.year,cur=sel!==null?sel:S.picks[y];if(cur==null||cur<0)return;S.picks[y]=cur;save();advance()}
-function choose(i){sel=i;const y=S.year;DATA[y].forEach((_,k)=>{const c=cardOf(k);if(!c)return;c.classList.toggle('sel',k===i);const b=c.querySelector('.pick');if(b)b.textContent=k===i?'Saved':'Save'});renderBar()}
+function confirmPick(){if((S.rev[S.year]||0)<10||AUTO)return;const y=S.year,cur=sel!==null?sel:S.picks[y];if(cur==null||cur<0)return;S.picks[y]=cur;save();advance()}
+function choose(i){if((S.rev[S.year]||0)<10||AUTO)return;sel=i;const y=S.year;DATA[y].forEach((_,k)=>{const c=cardOf(k);if(!c)return;c.classList.toggle('sel',k===i);const b=c.querySelector('.pick');if(b)b.textContent=k===i?'Saved':'Save'});renderBar()}
 function listText(){return 'My Save One Song mixtape (1970–2026)\n'+YEARS.map(y=>{const p=S.picks[y];return p>=0?`${y} — ${DATA[y][p].t} — ${DATA[y][p].a}`:`${y} — (skipped)`}).join('\n')}
 async function copyList(){
   const t=listText();
