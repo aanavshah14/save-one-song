@@ -283,7 +283,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case'exp':{const t=JSON.stringify({starts:STARTS,lens:LENS,src:SRC});navigator.clipboard?.writeText(t).then(()=>toast('Copied. Paste it in the chat to make your trims permanent.')).catch(()=>dlg('Copy this text:',t));return}
     case'imp':return dlg('Paste trims copied from another device:','',v=>{try{const o=JSON.parse(v);Object.assign(STARTS,o.starts||{});Object.assign(LENS,o.lens||{});Object.assign(SRC,o.src||{});store.set('sos-starts',STARTS);store.set('sos-lens',LENS);store.set('sos-src',SRC);render();toast('Trims loaded.')}catch{toast('That doesn\'t look like copied trims.')}})}});
 addEventListener('resize',()=>Object.values(ROW).forEach(r=>{if(r.el.isConnected)draw(r)}));
-fetch('data/songs50.json?v=20261204-4',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+fetch('data/songs50.json?v=20261204-5',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR||(d.cv&&String(localStorage.getItem('sos-crates-v')||'').replace(/^"|"$/g,'')!==d.cv)){CR=d.seed||{}}
   if(!DATA[Y])Y=YEARS[0];$('#pick').innerHTML=YEARS.map(y=>`<option>${y}</option>`).join('');render();
