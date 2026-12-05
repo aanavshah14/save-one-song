@@ -348,8 +348,8 @@ function dzTrack(id){return dzTrk[id]||(dzTrk[id]=dzFetch(id).then(d=>{if(!d)del
 const SRC=(()=>{try{return JSON.parse(localStorage.getItem('sos-src'))||{}}catch{return {}}})();
 const apMem={};
 function appleTrack(id){return apMem[id]||(apMem[id]=itq(`https://itunes.apple.com/lookup?id=${id}&country=US`).then(d=>{const r=(d.results||[])[0];if(!r||!r.previewUrl){delete apMem[id];return null}return{u:r.previewUrl,art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),href:r.trackViewUrl||'',x:r.trackExplicitness||''}}).catch(()=>{delete apMem[id];return null}))}
-const YTBAD={}; // songs whose YouTube player failed this visit: they fall back to the preview
-const useYT=s=>!!(s.yt&&!SRC[s.id]&&!YTBAD[s.id]);
+const YTBAD={};let YTOFF=false; // YTOFF: YouTube can't autoplay here (e.g. some phones), so every song uses its preview // songs whose YouTube player failed this visit: they fall back to the preview
+const useYT=s=>!!(s.yt&&!SRC[s.id]&&!YTBAD[s.id]&&!YTOFF);
 async function audioFor(s){
   if(useYT(s))return{u:'yt:'+s.yt,yt:s.yt,len:s.yl||240,art:artURL(s.ar),href:'https://www.youtube.com/watch?v='+s.yt,x:''};
   const o=SRC[s.id]||(s.ai?{ai:s.ai}:null);
@@ -426,7 +426,7 @@ function hookOf(s,m){if(m&&m.yt){const K=hookKey(s,m);return Promise.resolve(K i
     catch(e){return 0}finally{delete hookBusy[K]}
   })();
 }
-function prepareYear(y){if((DATA[y]||[]).some(useYT))yts[0].ensure().catch(()=>{});(async()=>{for(const s of DATA[y]){const m=await audioFor(s);if(S.year!==y)return;if(m)await hookOf(s,m)}})()}
+function prepareYear(y){if((DATA[y]||[]).some(useYT))yts[0].ensure().then(()=>{if(S.year===y&&!P)preloadYT(y,null)}).catch(()=>{});(async()=>{for(const s of DATA[y]){const m=await audioFor(s);if(S.year!==y)return;if(m)await hookOf(s,m)}})()}
 
 // ---------- audio: two players so songs crossfade instead of cutting ----------
 const els=[$('#au'),$('#au2')];
@@ -453,11 +453,12 @@ function mkYT(){
       events:{onReady:()=>ok(),onStateChange:e=>{st=e.data;if(st===1){const w=waiters;waiters=[];w.forEach(x=>x.ok())}if(st===0||st===2||st===5)vis(false)},
         onError:e=>{loaded='';const w=waiters;waiters=[];w.forEach(x=>x.no(new Error('yt'+e.data)));vis(false)}}})}))).catch(e=>{ready=null;throw e})},
     async play(){await a.ensure();try{pl.setVolume(Math.round(vol*100))}catch{}
-      const p=new Promise((ok,no)=>{waiters.push({ok,no});setTimeout(()=>no(new Error('yt timeout')),9000)});
+      const p=new Promise((ok,no)=>{waiters.push({ok,no});setTimeout(()=>no(new Error('yt timeout')),10000)});
       vis(true);
       if(loaded!==id){loaded=id;st=-1;pl.loadVideoById({videoId:id,startSeconds:t})}else pl.playVideo();
       return p},
-    pause(){try{if(pl)pl.pauseVideo()}catch{}vis(false)}
+    pause(){try{if(pl)pl.pauseVideo()}catch{}vis(false)},
+    async cue(vid,at){await a.ensure();if(st===1||st===3)return;id=vid;t=at;if(loaded===vid)return;loaded=vid;st=-1;try{pl.cueVideoById({videoId:vid,startSeconds:at})}catch{loaded=''}}
   };
   return a}
 const yts=[mkYT(),mkYT()];
@@ -513,6 +514,9 @@ async function preloadNext(el){
   const seek=()=>{try{el.currentTime=off}catch{}};if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});
   try{el.load()}catch{}
 }
+// cue the next unrevealed song in the idle YouTube player so it starts on cue
+async function preloadYT(y,busy){const r=S.rev[y]||0;if(r>=10)return;const s=DATA[y][r];if(!s||!useYT(s))return;const yp=yts.find(e=>e!==busy);if(!yp||!yp.paused)return;
+  const off=await hookOf(s,{yt:s.yt});if(S.year!==y)return;try{await yp.cue(s.yt,off??0)}catch{}}
 async function play(i,secs,onEnd,xf){
   const y=S.year,s=DATA[y][i];
   if(P&&P.i===i&&!onEnd){stopAudio();renderBar();return}
@@ -538,12 +542,13 @@ async function play(i,secs,onEnd,xf){
   if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});
   setVol(el,fadeMs?0:1);
   try{await el.play()}catch(e){
-    if(el._yt&&my===tok){YTBAD[s.id]=1;try{el.pause()}catch{}P=null;return play(i,secs,onEnd,0)} // YouTube wouldn't play: use the preview instead
+    if(el._yt&&my===tok){if(/timeout/.test(e&&e.message))YTOFF=true;else YTBAD[s.id]=1;try{el.pause()}catch{}P=null;return play(i,secs,onEnd,0)} // YouTube wouldn't play: use the preview instead
     if(my===tok){stopAudio();toast('Tap play to start the clip.');renderBar()}return}
   if(my!==tok)return;
   if(fadeMs)fade(el,1,fadeMs);
   if(P.paused)el.pause();
-  {const other=els.find(e=>e!==el);if(AUTO&&other&&other.paused&&!other._yt)preloadNext(other)} // next song ready to start on cue
+  {const other=els.find(e=>e!==el);if(AUTO&&other&&other.paused&&!other._yt)preloadNext(other)}
+  if(AUTO)preloadYT(y,el); // next song ready to start on cue
   const len=secs*1000,moreToCome=()=>AUTO&&(S.rev[y]||0)<10;
   let lastCT=-1,stallT=performance.now(),outFade=false;
   const tick=now=>{
