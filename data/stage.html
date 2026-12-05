@@ -125,6 +125,7 @@ body.playing.inyear{padding-bottom:0}
 .bar .link{color:var(--ink)}
 .bar .nav{display:flex;gap:6px;align-items:center}
 .bar .nav button:not(.btn-acc){background:transparent;color:var(--ink);border-color:#4a4a4a}
+#ytbox{position:fixed;right:14px;bottom:14px;width:200px;height:200px;z-index:7;border-radius:14px;overflow:hidden;background:#000;border:1px solid rgba(25,211,255,.55);box-shadow:0 0 18px rgba(25,211,255,.35),0 10px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}#ytbox.on{opacity:1}.ytslot{position:absolute;inset:0;visibility:hidden}.ytslot.on{visibility:visible}.ytslot iframe{width:200px;height:200px;border:0;display:block}
 .toast{position:fixed;left:50%;bottom:90px;translate:-50% 0;background:var(--acc);color:#fff;font-weight:800;padding:10px 16px;border-radius:10px;border:0;box-shadow:0 8px 24px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:6;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 .intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding:28px 0}
@@ -250,7 +251,7 @@ const YEARS=Object.keys(ALL).map(Number);
 const DATA={},SIG={};
 for(const y of YEARS){const ids=[...new Set((CRATES[y]||[]).map(id=>ALL[y].findIndex(r=>r[3]===id)).filter(i=>i>=0))].slice(0,10);
   for(let i=0;ids.length<10&&i<ALL[y].length;i++)if(!ids.includes(i))ids.push(i);ids.sort((a,b)=>a-b);
-  SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k,id,di,ar,au,ax,hs,hl,ai]=ALL[y][n];return{t,a,k,y,i,id,di,ar,au,ax,hs:hs===''||hs==null?null:+hs,hl:hl||null,ai:ai||null}})}
+  SIG[y]=ids.join('.');DATA[y]=ids.map((n,i)=>{const [t,a,k,id,di,ar,au,ax,hs,hl,ai,yt,ys,yl]=ALL[y][n];return{t,a,k,y,i,id,di,ar,au,ax,hs:hs===''||hs==null?null:+hs,hl:hl||null,ai:ai||null,yt:yt||null,ys:ys===''||ys==null?null:+ys,yl:+yl||null}})}
 // ---------- helpers ----------
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -347,14 +348,17 @@ function dzTrack(id){return dzTrk[id]||(dzTrk[id]=dzFetch(id).then(d=>{if(!d)del
 const SRC=(()=>{try{return JSON.parse(localStorage.getItem('sos-src'))||{}}catch{return {}}})();
 const apMem={};
 function appleTrack(id){return apMem[id]||(apMem[id]=itq(`https://itunes.apple.com/lookup?id=${id}&country=US`).then(d=>{const r=(d.results||[])[0];if(!r||!r.previewUrl){delete apMem[id];return null}return{u:r.previewUrl,art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),href:r.trackViewUrl||'',x:r.trackExplicitness||''}}).catch(()=>{delete apMem[id];return null}))}
+const YTBAD={}; // songs whose YouTube player failed this visit: they fall back to the preview
+const useYT=s=>!!(s.yt&&!SRC[s.id]&&!YTBAD[s.id]);
 async function audioFor(s){
+  if(useYT(s))return{u:'yt:'+s.yt,yt:s.yt,len:s.yl||240,art:artURL(s.ar),href:'https://www.youtube.com/watch?v='+s.yt,x:''};
   const o=SRC[s.id]||(s.ai?{ai:s.ai}:null);
   if(o&&o.di){const d=await dzTrack(o.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
   if(o&&o.ai){const m=await appleTrack(o.ai);if(m)return{...m,art:artURL(s.ar)||m.art}}
   if(s.di){const d=await dzTrack(s.di);if(d)return{u:d.preview,art:artURL(s.ar),href:d.link||'',x:d.explicit_lyrics?'explicit':'',dz:1}}
   if(s.au){const m={u:s.au,art:artURL(s.ar),href:'',x:s.ax||''};if(m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
   const m=await look(s);if(!m||m.x!=='cleaned')return m;const u=await dzExplicit(s);return u?{...m,u,dz:1}:m}
-const hookKey=(s,m)=>{const o=SRC[s.id]||(s.ai?{ai:s.ai}:null);if(o)return s.k+(o.di?':d'+o.di:':a'+o.ai);return s.k+(s.di?':d'+s.di:FIX[s.k]?':a'+FIX[s.k]:m&&m.dz?':e':'')};
+const hookKey=(s,m)=>{if(useYT(s))return s.k+':y'+s.yt;const o=SRC[s.id]||(s.ai?{ai:s.ai}:null);if(o)return s.k+(o.di?':d'+o.di:':a'+o.ai);return s.k+(s.di?':d'+s.di:FIX[s.k]?':a'+FIX[s.k]:m&&m.dz?':e':'')};
 
 // ---------- cover art: the single/album cover from the song's Wikipedia article (Apple artwork as a fallback) ----------
 const artCache=store.get('sos-art2',{});
@@ -413,7 +417,7 @@ function findHook(ab){
 // clip starts set by ear in the song picker (song + track -> seconds) win over the automatic chorus finder
 const STARTS=(()=>{try{return JSON.parse(localStorage.getItem('sos-starts'))||{}}catch{return {}}})();
 const LENS=(()=>{try{return JSON.parse(localStorage.getItem('sos-lens'))||{}}catch{return {}}})(); // final-round clip length set on the trim page
-function hookOf(s,m){{const K0=hookKey(s,m);if(K0 in STARTS)return Promise.resolve(STARTS[K0]);if(s.hs!=null)return Promise.resolve(s.hs)}
+function hookOf(s,m){if(m&&m.yt){const K=hookKey(s,m);return Promise.resolve(K in STARTS?STARTS[K]:(s.ys??0))}{const K0=hookKey(s,m);if(K0 in STARTS)return Promise.resolve(STARTS[K0]);if(s.hs!=null)return Promise.resolve(s.hs)}
   const K=hookKey(s,m);
   if(K in hookCache)return Promise.resolve(hookCache[K]);
   if(hookBusy[K])return hookBusy[K];
@@ -422,10 +426,41 @@ function hookOf(s,m){{const K0=hookKey(s,m);if(K0 in STARTS)return Promise.resol
     catch(e){return 0}finally{delete hookBusy[K]}
   })();
 }
-function prepareYear(y){(async()=>{for(const s of DATA[y]){const m=await audioFor(s);if(S.year!==y)return;if(m)await hookOf(s,m)}})()}
+function prepareYear(y){if((DATA[y]||[]).some(useYT))yts[0].ensure().catch(()=>{});(async()=>{for(const s of DATA[y]){const m=await audioFor(s);if(S.year!==y)return;if(m)await hookOf(s,m)}})()}
 
 // ---------- audio: two players so songs crossfade instead of cutting ----------
 const els=[$('#au'),$('#au2')];
+// ---------- YouTube: whole-song playback for songs whose 30-second preview misses the chorus ----------
+// Each player is wrapped to look like an <audio> element (src, currentTime, volume, play, pause), so the
+// game's clip timing and fades work unchanged. YouTube asks that a playing player stays visible and at
+// least 200 x 200, so it shows in a small screen in the corner while it plays.
+let ytApiP=null;
+function ytApi(){return ytApiP||(ytApiP=new Promise((ok,no)=>{if(window.YT&&YT.Player)return ok(YT);const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(prev)prev();ok(YT)};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{ytApiP=null;no(new Error('yt'))};document.head.appendChild(sc)}))}
+function ytBox(){let b=document.getElementById('ytbox');if(!b){b=document.createElement('div');b.id='ytbox';b.setAttribute('aria-label','YouTube player');document.body.appendChild(b)}return b}
+function ytShow(){const b=ytBox();b.classList.toggle('on',!!b.querySelector('.ytslot.on'))}
+function mkYT(){
+  const slot=document.createElement('div');slot.className='ytslot';const inner=document.createElement('div');slot.appendChild(inner);ytBox().appendChild(slot);
+  let pl=null,ready=null,st=-1,id='',loaded='',t=0,vol=1,waiters=[];
+  const vis=on=>{slot.classList.toggle('on',on);ytShow()};
+  const a={_yt:1,_for:null,preload:'auto',readyState:1,
+    get src(){return id?'yt:'+id:''},set src(u){id=String(u||'').replace(/^yt:/,'')},
+    get volume(){return vol},set volume(v){vol=Math.max(0,Math.min(1,v));try{if(pl)pl.setVolume(Math.round(vol*100))}catch{}},
+    get currentTime(){try{return pl&&loaded===id&&st!==-1?pl.getCurrentTime():t}catch{return t}},
+    set currentTime(v){t=v;try{if(pl&&loaded===id)pl.seekTo(v,true)}catch{}},
+    get paused(){return !(st===1||st===3)},get ended(){return st===0},
+    addEventListener(ev,fn){fn()},removeEventListener(){},load(){},
+    ensure(){return ready||(ready=ytApi().then(Y=>new Promise(ok=>{pl=new Y.Player(inner,{width:200,height:200,playerVars:{playsinline:1,controls:0,disablekb:1,rel:0,fs:0,iv_load_policy:3},
+      events:{onReady:()=>ok(),onStateChange:e=>{st=e.data;if(st===1){const w=waiters;waiters=[];w.forEach(x=>x.ok())}if(st===0||st===2||st===5)vis(false)},
+        onError:e=>{loaded='';const w=waiters;waiters=[];w.forEach(x=>x.no(new Error('yt'+e.data)));vis(false)}}})}))).catch(e=>{ready=null;throw e})},
+    async play(){await a.ensure();try{pl.setVolume(Math.round(vol*100))}catch{}
+      const p=new Promise((ok,no)=>{waiters.push({ok,no});setTimeout(()=>no(new Error('yt timeout')),9000)});
+      vis(true);
+      if(loaded!==id){loaded=id;st=-1;pl.loadVideoById({videoId:id,startSeconds:t})}else pl.playVideo();
+      return p},
+    pause(){try{if(pl)pl.pauseVideo()}catch{}vis(false)}
+  };
+  return a}
+const yts=[mkYT(),mkYT()];
 let actx=null; // plain <audio> playback: Web Audio routing is muted by iPhone silent mode and can stay suspended
 const CANVOL=(()=>{try{const a=new Audio();a.volume=0.5;return a.volume===0.5}catch{return true}})();
 const SILENT='data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';let unlocked=false;
@@ -459,7 +494,7 @@ function clearCard(i,secs){const c=cardOf(i);if(c){c.classList.remove('play','pa
 function stopAudio(){
   tok++;cancelAnimationFrame(raf);
   if(P)clearCard(P.i,P.secs);
-  P=null;els.forEach(el=>fade(el,0,120,()=>{try{el.pause()}catch{}}));
+  P=null;[...els,...yts].forEach(el=>fade(el,0,120,()=>{try{el.pause()}catch{}}));
 }
 // let the playing song fade out underneath the next one
 function handOff(ms){
@@ -472,7 +507,7 @@ function handOff(ms){
 // load the next unrevealed song into the idle player so it starts on cue
 async function preloadNext(el){
   const y=S.year,r=S.rev[y]||0;if(!AUTO||r>=10||(P&&P.el===el))return;
-  const s=DATA[y][r];const m=await audioFor(s);if(!m||S.year!==y||(P&&P.el===el))return;
+  const s=DATA[y][r];const m=await audioFor(s);if(!m||m.yt||el._yt||S.year!==y||(P&&P.el===el))return;
   const off=await hookOf(s,m);if(S.year!==y||(P&&P.el===el))return;
   if(el._for===s.k&&el.src===m.u)return;el._for=s.k;el.src=m.u;el.preload='auto';
   const seek=()=>{try{el.currentTime=off}catch{}};if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});
@@ -485,27 +520,30 @@ async function play(i,secs,onEnd,xf){
   const prevEl=P?handOff(fadeMs||500):null;
   if(!prevEl&&P)stopAudio();
   const my=++tok;
-  const el=els.find(e=>e!==prevEl&&e._for===s.k)||els.find(e=>e!==prevEl)||els[0];
+  let el=els.find(e=>e!==prevEl&&e._for===s.k)||els.find(e=>e!==prevEl)||els[0];
   P={i,secs,y,onEnd,paused:false,el,handed:false};
   const card=cardOf(i);
   if(card){card.classList.add('play');const b=card.querySelector('.pl');if(b)b.innerHTML=STOP+' Stop'}
   const m=await audioFor(s);
   if(my!==tok||S.year!==y)return;
+  if(m&&m.yt){el=yts.find(e=>e!==prevEl)||yts[0];P.el=el}
   if(!m){const cb=P.onEnd;stopAudio();toast(m===undefined?'Could not reach Apple Music. Check your connection.':`No preview for “${s.t}”.`);if(cb)setTimeout(cb,1500);return}
   const off=await Promise.race([hookOf(s,m),new Promise(r=>setTimeout(()=>r(null),2500))]);
   await Promise.race([warm(cover(s)),new Promise(r=>setTimeout(r,1500))]); // art on the disc before the sound
   if(my!==tok)return;
   {const K=hookKey(s,m),L=LENS[K]||s.hl;if(secs>SONG&&L){secs=L;P.secs=L}}
-  const start=Math.max(0,Math.min(off??0,29.6-secs));
+  const start=Math.max(0,Math.min(off??0,(m.len||30)-0.4-secs));
   if(el._for!==s.k||el.src!==m.u){el._for=s.k;el.src=m.u}
   const seek=()=>{if(Math.abs(el.currentTime-start)>0.3)try{el.currentTime=start}catch{}};
   if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});
   setVol(el,fadeMs?0:1);
-  try{await el.play()}catch(e){if(my===tok){stopAudio();toast('Tap play to start the clip.');renderBar()}return}
+  try{await el.play()}catch(e){
+    if(el._yt&&my===tok){YTBAD[s.id]=1;try{el.pause()}catch{}P=null;return play(i,secs,onEnd,0)} // YouTube wouldn't play: use the preview instead
+    if(my===tok){stopAudio();toast('Tap play to start the clip.');renderBar()}return}
   if(my!==tok)return;
   if(fadeMs)fade(el,1,fadeMs);
   if(P.paused)el.pause();
-  {const other=els.find(e=>e!==el);if(AUTO&&other&&other.paused)preloadNext(other)} // next song ready to start on cue
+  {const other=els.find(e=>e!==el);if(AUTO&&other&&other.paused&&!other._yt)preloadNext(other)} // next song ready to start on cue
   const len=secs*1000,moreToCome=()=>AUTO&&(S.rev[y]||0)<10;
   let lastCT=-1,stallT=performance.now(),outFade=false;
   const tick=now=>{
@@ -513,7 +551,7 @@ async function play(i,secs,onEnd,xf){
     const ct=el.currentTime;
     if(ct!==lastCT||P.paused){lastCT=ct;stallT=now}
     // time the clip by what has actually played; give up on a clip that stalls for 6 s
-    const el2=now-stallT>6000?len:Math.max(0,(ct-start)*1000);
+    const el2=now-stallT>(el._yt?20000:6000)?len:Math.max(0,(ct-start)*1000);
     const pr=cardOf(i)?.querySelector('.prog');if(pr)pr.style.width=Math.min(100,el2/len*100)+'%';
     if(!outFade&&len-el2<=OUT){outFade=true;fade(el,0,OUT)}
     if(el2>=len||el.ended){const cb=P.onEnd;stopAudio();if(cb)cb();else renderBar();return}

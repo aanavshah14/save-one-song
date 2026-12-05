@@ -12,7 +12,7 @@ d = json.load(open('songs50.json', encoding='utf-8'))
 def row(s):
     r = [s['t'], s['a'], s['k'], s['id']]
     hs = s.get('hs', '')
-    extra = [s.get('di') or 0, s.get('ar') or '', s.get('au') or '', s.get('ax') or '', '' if hs == '' or hs is None else str(hs), s.get('hl') or '', s.get('ai') or '']
+    extra = [s.get('di') or 0, s.get('ar') or '', s.get('au') or '', s.get('ax') or '', '' if hs == '' or hs is None else str(hs), s.get('hl') or '', s.get('ai') or '', s.get('yt') or '', '' if s.get('ys') is None else str(s.get('ys')), s.get('yl') or '']
     while extra and extra[-1] in ('', 0, None): extra.pop()
     return r + extra
 allv = {y: [row(s) for s in lst] for y, lst in d['years'].items()}
