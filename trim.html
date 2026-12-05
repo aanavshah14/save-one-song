@@ -58,15 +58,13 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 dialog textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border:2px solid #3a3a3a;border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}
 .note{font-size:14px;color:var(--mute);max-width:80ch}
 @media(max-width:560px){.row{grid-template-columns:44px minmax(0,1fr)}.cv{width:44px;height:44px}}
-#ytbox{position:fixed;right:14px;bottom:14px;width:200px;height:200px;z-index:7;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}#ytbox.on{opacity:1}.ytslot{position:absolute;inset:0;visibility:hidden}.ytslot.on{visibility:visible}.ytslot iframe{width:200px;height:200px;border:0;display:block}
-.lyr{font-size:12px;opacity:.75;margin-left:6px;font-style:italic}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <nav class="top"><h1><span class="logo" aria-hidden="true"></span>Save One Song</h1><div><a href="./">Play</a> <a href="picker.html">Choose songs</a> <a class="on" href="trim.html">Trim clips</a></div></nav>
-  <p class="intro">Each song's full 30-second preview is drawn as a waveform. Click anywhere on it to start the clip there, or drag the red window. If the part you want isn't in the 30 seconds, press “Other versions” to try a clip from another release. Songs marked “Whole song” play from YouTube instead, so their timeline covers the entire track: the ticks are the lyric lines, and the line your clip starts on is shown under it. Pick how long the clip is (8 to 15 seconds); the window is marked at 8 seconds and labelled at its end (15 seconds unless you shorten it), and the whole window plays in the final round. Your trims save on this device and the game uses them straight away.</p>
+  <p class="intro">Each song's full 30-second preview is drawn as a waveform. Click anywhere on it to start the clip there, or drag the red window. If the part you want isn't in the 30 seconds, press “Other versions” to try a clip from another release. Pick how long the clip is (8 to 15 seconds); the window is marked at 8 seconds and labelled at its end (15 seconds unless you shorten it), and the whole window plays in the final round. Your trims save on this device and the game uses them straight away.</p>
   <div class="yearrow"><button id="prev" aria-label="Previous year">‹</button><div class="yr" id="yr"></div><button id="next" aria-label="Next year">›</button><select id="pick" aria-label="Jump to year"></select></div>
   <div class="strip" id="strip"></div><div class="dec" id="dec" aria-hidden="true"></div>
   <div class="tools"><span class="count" id="count"></span><span class="sp"></span><select id="scope" aria-label="Which songs"><option value="crate">My 10 for this year</option><option value="all">All 50 songs</option></select><button id="stop">Stop</button><button id="exp">Copy my trims</button><button id="imp">Paste trims</button></div>
@@ -182,37 +180,6 @@ const LENS=(()=>{try{return JSON.parse(localStorage.getItem('sos-lens'))||{}}cat
 function hookOf(s,m){{const K0=hookKey(s,m);if(K0 in STARTS)return Promise.resolve(STARTS[K0]);if(s.hs!=null)return Promise.resolve(s.hs)}const K=hookKey(s,m);if(K in hookCache)return Promise.resolve(hookCache[K]);if(hookBusy[K])return hookBusy[K];
   return hookBusy[K]=(async()=>{try{const buf=await (await fetch(m.u)).arrayBuffer();const ab=await new OfflineAudioContext(1,44100,44100).decodeAudioData(buf);const off=findHook(ab);hookCache[K]=off;store.set('sos-hook3',hookCache);return off}catch(e){return 0}finally{delete hookBusy[K]}})()}
 
-// ---------- YouTube: whole-song playback for songs whose 30-second preview misses the chorus ----------
-// Each player is wrapped to look like an <audio> element (src, currentTime, volume, play, pause), so the
-// game's clip timing and fades work unchanged. YouTube asks that a playing player stays visible and at
-// least 200 x 200, so it shows in a small screen in the corner while it plays.
-let ytApiP=null;
-function ytApi(){return ytApiP||(ytApiP=new Promise((ok,no)=>{if(window.YT&&YT.Player)return ok(YT);const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(prev)prev();ok(YT)};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{ytApiP=null;no(new Error('yt'))};document.head.appendChild(sc)}))}
-function ytBox(){let b=document.getElementById('ytbox');if(!b){b=document.createElement('div');b.id='ytbox';b.setAttribute('aria-label','YouTube player');document.body.appendChild(b)}return b}
-function ytShow(){const b=ytBox();b.classList.toggle('on',!!b.querySelector('.ytslot.on'))}
-function mkYT(){
-  const slot=document.createElement('div');slot.className='ytslot';const inner=document.createElement('div');slot.appendChild(inner);ytBox().appendChild(slot);
-  let pl=null,ready=null,st=-1,id='',loaded='',t=0,vol=1,waiters=[];
-  const vis=on=>{slot.classList.toggle('on',on);ytShow()};
-  const a={_yt:1,_for:null,preload:'auto',readyState:1,
-    get src(){return id?'yt:'+id:''},set src(u){id=String(u||'').replace(/^yt:/,'')},
-    get volume(){return vol},set volume(v){vol=Math.max(0,Math.min(1,v));try{if(pl)pl.setVolume(Math.round(vol*100))}catch{}},
-    get currentTime(){try{return pl&&loaded===id&&st!==-1?pl.getCurrentTime():t}catch{return t}},
-    set currentTime(v){t=v;try{if(pl&&loaded===id)pl.seekTo(v,true)}catch{}},
-    get paused(){return !(st===1||st===3)},get ended(){return st===0},
-    addEventListener(ev,fn){fn()},removeEventListener(){},load(){},
-    ensure(){return ready||(ready=ytApi().then(Y=>new Promise(ok=>{pl=new Y.Player(inner,{width:200,height:200,playerVars:{playsinline:1,controls:0,disablekb:1,rel:0,fs:0,iv_load_policy:3},
-      events:{onReady:()=>ok(),onStateChange:e=>{st=e.data;if(st===1){const w=waiters;waiters=[];w.forEach(x=>x.ok())}if(st===0||st===2||st===5)vis(false)},
-        onError:e=>{loaded='';const w=waiters;waiters=[];w.forEach(x=>x.no(new Error('yt'+e.data)));vis(false)}}})}))).catch(e=>{ready=null;throw e})},
-    async play(){await a.ensure();try{pl.setVolume(Math.round(vol*100))}catch{}
-      const p=new Promise((ok,no)=>{waiters.push({ok,no});setTimeout(()=>no(new Error('yt timeout')),9000)});
-      vis(true);
-      if(loaded!==id){loaded=id;st=-1;pl.loadVideoById({videoId:id,startSeconds:t})}else pl.playVideo();
-      return p},
-    pause(){try{if(pl)pl.pauseVideo()}catch{}vis(false)}
-  };
-  return a}
-const ytA=mkYT();
 
 
 const REV=8,DUR=30;
@@ -243,11 +210,6 @@ function render(){
 function updCount(){const L=list();const n=L.filter(s=>{const r=ROW[s.id];return r&&r.K&&r.K in STARTS}).length;$('#count').textContent=`${L.length} songs · ${n} trimmed by you`}
 async function loadRow(el){
   if(!el.isConnected)return;const id=el.dataset.id,s=(DATA[Y]||[]).find(x=>x.id===id);if(!s)return;
-  if(s.yt){const K=s.k+':y'+s.yt,dur=s.yl||240;const r=ROW[id]={s,m:{yt:s.yt},K,peaks:null,dur,auto:s.ys??0,el,yt:1,len:LENS[K]||15,start:K in STARTS?STARTS[K]:(s.ys??0)};
-    r.start=Math.max(0,Math.min(r.start,dur-r.len));el.querySelector('.load').remove();el.querySelector('.win').hidden=false;el.querySelector('[data-a=play]').disabled=false;el.querySelector('[data-a=len]').value=String(r.len);
-    el.querySelector('.wave').setAttribute('aria-label','Timeline of the whole song '+s.t+'. Left and right arrows move the clip.');
-    const tk=[];for(let x=0;x<=dur;x+=30)tk.push(`<span>${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}</span>`);el.querySelector('.ticks').innerHTML=tk.join('');el.querySelector('[data-a=vers]').hidden=true;
-    draw(r);place(r);updCount();lyricsFor(r);return}
   const m=await audioFor(s);
   if(!m){el.querySelector('.load').textContent='No preview found for this song.';el.querySelector('.state').textContent='No preview';return}
   const K=hookKey(s,m);let peaks=null,dur=DUR;
@@ -263,25 +225,18 @@ async function loadRow(el){
   draw(r);place(r);updCount();
 }
 function draw(r){const c=r.el.querySelector('canvas'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
-  if(r.yt){g.fillStyle='rgba(143,137,125,.25)';g.fillRect(0,h/2-1,w,2);g.fillStyle='#8f897d';(r.lines||[]).forEach(l=>{const x=l.t/r.dur*w;g.fillRect(x,h*.22,1.5,h*.56)});return}
   if(!r.peaks)return;const mx=Math.max(...r.peaks)||1;g.fillStyle='#8f897d';const bw=w/r.peaks.length;
   r.peaks.forEach((p,i)=>{const v=p/mx*(h/2-4);g.fillRect(i*bw,h/2-v,Math.max(1,bw-0.5),v*2||1)})}
 function place(r){const win=r.el.querySelector('.win');if(!win.querySelector('.mk'))win.innerHTML='<span class="mk"></span><span class="mk end"></span>';const mk=win.querySelectorAll('.mk');mk[0].style.left=(Math.min(REV,r.len)/r.len*100)+'%';mk[0].textContent=REV+' s';mk[1].textContent=r.len+' s';win.style.left=(r.start/r.dur*100)+'%';win.style.width=(r.len/r.dur*100)+'%';win.style.setProperty('--rev',(REV/r.len*100)+'%');
   r.el.querySelector('.st').textContent=fmtT(r.start);
-  if(r.yt){let lz=r.el.querySelector('.lyr');if(!lz){lz=document.createElement('span');lz.className='lyr';r.el.querySelector('.st').after(lz)}const ln=(r.lines||[]).find(l=>l.t>=r.start-0.6&&l.x);lz.textContent=ln?'“'+ln.x+'”':''}
-  const st=r.el.querySelector('.state'),custom=r.K in STARTS;st.textContent=custom?'Trimmed by you':r.yt?'Whole song':(r.s.hs!=null?'Set for you':'Automatic');st.classList.toggle('custom',custom)}
+  const st=r.el.querySelector('.state'),custom=r.K in STARTS;st.textContent=custom?'Trimmed by you':(r.s.hs!=null?'Set for you':'Automatic');st.classList.toggle('custom',custom)}
 function setStart(r,t,play){r.start=Math.round(Math.max(0,Math.min(t,r.dur-r.len))*10)/10;STARTS[r.K]=r.start;store.set('sos-starts',STARTS);place(r);updCount();renderStrip();if(play)playRow(r)}
-// lyric lines (lrclib) mark the timeline of whole-song rows
-async function lyricsFor(r){try{const s=r.s;const q=await (await fetch('https://lrclib.net/api/search?track_name='+encodeURIComponent(songTitle(s).replace(/\(.*?\)/g,'').trim())+'&artist_name='+encodeURIComponent(mainArtist(s)))).json();
-  const g=q.filter(x=>x.syncedLyrics).sort((a,b)=>Math.abs(a.duration-r.dur)-Math.abs(b.duration-r.dur))[0];if(!g)return;
-  r.lines=g.syncedLyrics.split('\n').map(l=>{const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);return m?{t:+m[1]*60+ +m[2],x:m[3]}:null}).filter(Boolean);if(r.el.isConnected){draw(r);place(r)}}catch(e){}}
 // audio
 const au=$('#au');let cur=null,raf=0,tok=0;
-function stopAudio(){tok++;cancelAnimationFrame(raf);try{au.pause()}catch{}try{ytA.pause()}catch{}if(cur){cur.el.classList.remove('playing');cur.el.querySelector('.ph').style.display='none';cur.el.querySelector('[data-a=play]').textContent='▶ Play clip'}cur=null}
+function stopAudio(){tok++;cancelAnimationFrame(raf);try{au.pause()}catch{}if(cur){cur.el.classList.remove('playing');cur.el.querySelector('.ph').style.display='none';cur.el.querySelector('[data-a=play]').textContent='▶ Play clip'}cur=null}
 async function playRow(r){stopAudio();const my=++tok;cur=r;r.el.classList.add('playing');r.el.querySelector('[data-a=play]').textContent='■ Stop';
-  const au=r.yt?ytA:$('#au');const u=r.yt?'yt:'+r.s.yt:r.m.u;
-  if(au.src!==u)au.src=u;const go=()=>{try{au.currentTime=r.start}catch{}};if(au.readyState>=1)go();else await new Promise(ok=>au.addEventListener('loadedmetadata',()=>{go();ok()},{once:true}));
-  au.volume=1;try{await au.play()}catch(e){if(my===tok){stopAudio();toast(r.yt?'YouTube would not play this here.':'Tap play again.')}return}
+  if(au.src!==r.m.u)au.src=r.m.u;const go=()=>{try{au.currentTime=r.start}catch{}};if(au.readyState>=1)go();else await new Promise(ok=>au.addEventListener('loadedmetadata',()=>{go();ok()},{once:true}));
+  au.volume=1;try{await au.play()}catch(e){if(my===tok){stopAudio();toast('Tap play again.')}return}
   const ph=r.el.querySelector('.ph');ph.style.display='block';
   const tick=()=>{if(my!==tok)return;const t=au.currentTime;ph.style.left=(t/r.dur*100)+'%';if(t>=r.start+r.len||au.ended){stopAudio();return}if(r.start+r.len-t<0.4)au.volume=Math.max(0,(r.start+r.len-t)/0.4);raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
 // pointer: click to start there, drag the window to move it
@@ -322,13 +277,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(a==='play'&&r)return cur===r?stopAudio():playRow(r);
   if(a==='back'&&r)return setStart(r,r.start-0.5,true);
   if(a==='fwd'&&r)return setStart(r,r.start+0.5,true);
-  if(a==='auto'&&r){delete STARTS[r.K];delete LENS[r.K];store.set('sos-starts',STARTS);store.set('sos-lens',LENS);r.len=15;row.querySelector('[data-a=len]').value='15';r.start=Math.max(0,Math.min((r.yt?r.s.ys:r.s.hs)??r.auto,r.dur-r.len));place(r);updCount();renderStrip();return playRow(r)}
+  if(a==='auto'&&r){delete STARTS[r.K];delete LENS[r.K];store.set('sos-starts',STARTS);store.set('sos-lens',LENS);r.len=15;row.querySelector('[data-a=len]').value='15';r.start=Math.max(0,Math.min(r.s.hs??r.auto,r.dur-r.len));place(r);updCount();renderStrip();return playRow(r)}
   const i=YEARS.indexOf(Y);
   switch(b.id){case'prev':if(i>0){Y=YEARS[i-1];render()}return;case'next':if(i<YEARS.length-1){Y=YEARS[i+1];render()}return;case'stop':return stopAudio();
     case'exp':{const t=JSON.stringify({starts:STARTS,lens:LENS,src:SRC});navigator.clipboard?.writeText(t).then(()=>toast('Copied. Paste it in the chat to make your trims permanent.')).catch(()=>dlg('Copy this text:',t));return}
     case'imp':return dlg('Paste trims copied from another device:','',v=>{try{const o=JSON.parse(v);Object.assign(STARTS,o.starts||{});Object.assign(LENS,o.lens||{});Object.assign(SRC,o.src||{});store.set('sos-starts',STARTS);store.set('sos-lens',LENS);store.set('sos-src',SRC);render();toast('Trims loaded.')}catch{toast('That doesn\'t look like copied trims.')}})}});
 addEventListener('resize',()=>Object.values(ROW).forEach(r=>{if(r.el.isConnected)draw(r)}));
-fetch('data/songs50.json?v=20261204-9',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+fetch('data/songs50.json?v=20261204-10',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR||(d.cv&&String(localStorage.getItem('sos-crates-v')||'').replace(/^"|"$/g,'')!==d.cv)){CR=d.seed||{}}
   if(!DATA[Y])Y=YEARS[0];$('#pick').innerHTML=YEARS.map(y=>`<option>${y}</option>`).join('');render();

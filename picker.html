@@ -312,7 +312,7 @@ $('#sort').addEventListener('change',e=>{F.sort=e.target.value;renderGrid()});
 $('#gen').addEventListener('change',e=>{F.gen=e.target.value;renderGrid()});
 $('#show').addEventListener('change',e=>{F.show=e.target.value;renderGrid()});
 $('#minst').addEventListener('change',e=>{F.minst=+e.target.value;renderGrid()});
-fetch('data/songs50.json?v=20261204-9',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+fetch('data/songs50.json?v=20261204-10',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   DATA=d.years;YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!CR||(d.cv&&String(localStorage.getItem('sos-crates-v')||'').replace(/^"|"$/g,'')!==d.cv)){(()=>{try{const o=localStorage.getItem('sos-crates');if(o)localStorage.setItem('sos-crates-prev-'+Date.now(),o)}catch{}})();CR={};for(const [y,ids] of Object.entries(d.seed||{}))CR[y]=ids.slice(0,10);saveCR();if(d.cv)localStorage.setItem('sos-crates-v',d.cv)}
   else if(d.legacy){let ch=false;const moved=[],lost=[];const name=id=>{const s=(DATA[id.slice(0,4)]||[]).find(x=>x.id===id);return s?`${s.t} (${s.a})`:id};
