@@ -453,7 +453,7 @@ function fade(el,to,ms,then){
 }
 let P=null,raf=0,tok=0,AUTO=null;
 const XF=150; // fade-in of the next song (ms); the previous one has already faded out
-const SONG=5,OUT=350; // reveal clip length (s) and its fade-out (ms)
+const SONG=8,OUT=350; // reveal clip length (s) and its fade-out (ms)
 function cardOf(i){return document.querySelector(`.card[data-i="${i}"]`)}
 function clearCard(i,secs){const c=cardOf(i);if(c){c.classList.remove('play','paused');const pr=c.querySelector('.prog');if(pr)pr.style.width='0';const b=c.querySelector('.pl');if(b)b.innerHTML=PLAY+' '+secs+'s'}}
 function stopAudio(){
@@ -603,7 +603,7 @@ function renderIntro(){
   const started=savedCount()>0||Object.keys(S.rev).length>0;
   $('#app').innerHTML=`<section class="intro">
   <div><h2 class="big"><span class="b1">One song from every year</span><span class="b2">Which one do you save?</span></h2>
-  <ol><li>Every year from 1970 to 2026 has a crate of ten songs first released that year, picked from its biggest hits and most-streamed songs.</li><li>They reveal themselves one at a time, each playing 5 seconds from its chorus. Click to skip ahead, Space to pause.</li><li>Once all ten are out, 15-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end your saves line the shelves of your own record shop, ready to look back on, copy and share.</li></ol>
+  <ol><li>Every year from 1970 to 2026 has a crate of ten songs first released that year, picked from its biggest hits and most-streamed songs.</li><li>They reveal themselves one at a time, each playing 8 seconds from its chorus. Click to skip ahead, Space to pause.</li><li>Once all ten are out, 15-second clips unlock. Listen again and save your favourite. The other nine are gone.</li><li>At the end your saves line the shelves of your own record shop, ready to look back on, copy and share.</li></ol>
   <div class="row"><button id="go" class="btn-acc">${started?`Continue from ${S.year}`:'Start in 1970'}</button><button id="inst" class="tog" aria-pressed="${!!S.instant}">${BOLT} Instant mode ${S.instant?'on':'off'}</button>${started?'<button id="reset" class="link">Start over</button>':''}</div>
   <p class="note">Instant mode puts all ten records out straight away, with no countdown or first listen, so you can zoom through your picks.</p>
   <p class="note">Clips are 30-second previews from Apple Music and Deezer, explicit versions where there's a choice, with the original album art.</p><p class="note">Sound on. Keys: Space plays or pauses, → skips to the next song, 1–0 replay songs in the final round, Enter saves.</p></div>
