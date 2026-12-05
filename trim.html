@@ -44,6 +44,8 @@ button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid
 .win{position:absolute;top:0;bottom:0;border:2px solid var(--acc);background:rgba(255,90,60,.18);border-radius:6px;cursor:grab}
 .win::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--rev,33%);background:rgba(255,90,60,.22);border-right:1px dashed rgba(255,255,255,.5)}
 .win:active{cursor:grabbing}
+.win .mk{position:absolute;top:2px;transform:translateX(-50%);font:800 11px/1 Archivo,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:2px 4px;border-radius:3px;pointer-events:none;white-space:nowrap}
+.win .mk.end{left:auto;right:2px;transform:none}
 .ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);pointer-events:none;display:none}
 .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
 .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:14px}
@@ -180,7 +182,7 @@ function hookOf(s,m){{const K0=hookKey(s,m);if(K0 in STARTS)return Promise.resol
 
 
 
-const REV=5,DUR=30;
+const REV=8,DUR=30;
 const fmtT=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor((t*10)%10);
 let scope=store.get('sos-trim-scope','crate');
 const crateOf=y=>{const ids=(CR&&CR[y])||[];return ids.map(id=>(DATA[y]||[]).find(s=>s.id===id)).filter(Boolean)};
@@ -225,7 +227,7 @@ async function loadRow(el){
 function draw(r){const c=r.el.querySelector('canvas'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
   if(!r.peaks)return;const mx=Math.max(...r.peaks)||1;g.fillStyle='#8f897d';const bw=w/r.peaks.length;
   r.peaks.forEach((p,i)=>{const v=p/mx*(h/2-4);g.fillRect(i*bw,h/2-v,Math.max(1,bw-0.5),v*2||1)})}
-function place(r){const win=r.el.querySelector('.win');win.style.left=(r.start/r.dur*100)+'%';win.style.width=(r.len/r.dur*100)+'%';win.style.setProperty('--rev',(REV/r.len*100)+'%');
+function place(r){const win=r.el.querySelector('.win');if(!win.querySelector('.mk'))win.innerHTML='<span class="mk"></span><span class="mk end"></span>';const mk=win.querySelectorAll('.mk');mk[0].style.left=(Math.min(REV,r.len)/r.len*100)+'%';mk[0].textContent=REV+' s';mk[1].textContent=r.len+' s';win.style.left=(r.start/r.dur*100)+'%';win.style.width=(r.len/r.dur*100)+'%';win.style.setProperty('--rev',(REV/r.len*100)+'%');
   r.el.querySelector('.st').textContent=fmtT(r.start);
   const st=r.el.querySelector('.state'),custom=r.K in STARTS;st.textContent=custom?'Trimmed by you':(r.s.hs!=null?'Set for you':'Automatic');st.classList.toggle('custom',custom)}
 function setStart(r,t,play){r.start=Math.round(Math.max(0,Math.min(t,r.dur-r.len))*10)/10;STARTS[r.K]=r.start;store.set('sos-starts',STARTS);place(r);updCount();renderStrip();if(play)playRow(r)}
